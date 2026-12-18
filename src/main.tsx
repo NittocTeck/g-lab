@@ -1,0 +1,100 @@
+import { Glossary, TermProvider } from './Terms'
+import { StrictMode, useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BookOpen, ClipboardCheck, FlaskConical, House, NotebookText, Settings } from 'lucide-react'
+import { Avatar } from './Mascot'
+import { Home, Records } from './Dashboard'
+import { CourseList, Lesson, Practice, Quiz, Lab } from './Learning'
+import { Preferences } from './Preferences'
+import { course } from './course'
+import { useProgress } from './progress'
+import './style.css'
+
+const navigation = [
+  ['home', 'ホーム', House],
+  ['learn', '学習コース', BookOpen],
+  ['quiz', '問題演習', ClipboardCheck],
+  ['lab', 'AI実験室', FlaskConical],
+  ['terms', '用語集', NotebookText],
+] as const
+
+function currentRoute() {
+  return location.hash.slice(1) || 'home'
+}
+
+function App() {
+  const [route, setRoute] = useState(currentRoute)
+  const { data, unsaved, record, next } = useProgress()
+  const [view, id] = route.split('/')
+  const chapter = Number(id) - 1
+
+  useEffect(() => {
+    function navigate() {
+      setRoute(currentRoute())
+      window.scrollTo(0, 0)
+      document.querySelector('main')?.focus({preventScroll: true})
+    }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
+
+  useEffect(() => {
+    const title = navigation.find(([key]) => key === view)?.[1] ??
+      (view === 'records' ? '学習記録' : view === 'settings' ? '設定' : 'ホーム')
+    document.title = title + ' | G-Lab'
+  }, [view])
+
+  function content() {
+    if (!data) return <p role="status">学習記録を読み込んでいます…</p>
+    switch (view) {
+      case 'learn':
+        return course[chapter]
+          ? <Lesson index={chapter} finished={data.completed.includes(chapter)} complete={() => record({ chapter })} />
+          : <CourseList progress={data} />
+      case 'quiz':
+        return id === 'all' || course[chapter]
+          ? <Quiz key={route} chapter={id === 'all' ? undefined : chapter}
+              answer={(index, correct, question) => record({ chapter: index, correct, question })} />
+          : <Practice />
+      case 'lab': return <Lab />
+      case 'terms': return <Glossary />
+      case 'records': return <Records progress={data} />
+      case 'settings': return <Preferences unsaved={unsaved} />
+      default: return <Home progress={data} next={next} />
+    }
+  }
+
+  return <>
+    <header>
+      <div className="shell header-row">
+        <a className="brand" href="#home"><img src="./flask.svg" alt=""/>G-Lab</a>
+        <nav aria-label="メインメニュー">
+          {navigation.map(([key, title, Icon]) => <a href={'#' + key} key={key}
+            aria-current={key === view ? 'page' : undefined}><Icon />{title}</a>)}
+        </nav>
+        <div className="toolbar">
+          <a aria-label="設定" href="#settings" aria-current={view === 'settings' ? 'page' : undefined}><Settings /></a>
+          <a aria-label="学習記録" className="avatar" href="#records"><Avatar /></a>
+        </div>
+      </div>
+    </header>
+    <main className="shell" tabIndex={-1}>
+      {unsaved && <p role="alert" className="mb-5 text-orange-900">学習記録を保存できません。ブラウザのストレージ設定や空き容量を確認してください。</p>}
+      {data ? <TermProvider key={route} data={data} record={record}>{content()}</TermProvider> : content()}
+    </main>
+  </>
+}
+
+
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+
+// Check the active scope on every online page load, including installed PWAs.
+import { registerSW } from 'virtual:pwa-register'
+registerSW({
+  immediate: true,
+  onRegisteredSW(_, registration) {
+    if (registration?.active && navigator.onLine) {
+      registration.update().catch(() => { /* offline: keep the cached build */ })
+    }
+  },
+})

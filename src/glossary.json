@@ -1,0 +1,497 @@
+[
+  {
+    "id": "narrow",
+    "chapter": 1,
+    "name": "特化型AI",
+    "definition": "顔認証や翻訳など、特定の課題を解くための人工知能。",
+    "example": "顔認証に特化し、翻訳には使えないモデル",
+    "topic": "人工知能の定義",
+    "aliases": [],
+    "related": [
+      "expert",
+      "ai"
+    ]
+  },
+  {
+    "id": "expert",
+    "chapter": 1,
+    "name": "エキスパートシステム",
+    "definition": "専門家の知識をルールなどで表現し、推論して判断を支援するシステム。",
+    "example": "医師の判断基準をルールにして診断を支援する",
+    "topic": "知識表現とエキスパートシステム",
+    "aliases": [],
+    "related": [
+      "narrow",
+      "ai"
+    ]
+  },
+  {
+    "id": "supervised",
+    "chapter": 2,
+    "name": "教師あり学習",
+    "definition": "入力と対応する正解を使って予測の仕方を学ぶ手法。",
+    "example": "迷惑メールかどうかを示すラベルを付けて学習する",
+    "topic": "教師あり学習",
+    "aliases": [
+      "きょうしありがくしゅう"
+    ],
+    "related": [
+      "cluster",
+      "rl",
+      "ml",
+      "regression"
+    ]
+  },
+  {
+    "id": "cluster",
+    "chapter": 2,
+    "name": "クラスタリング",
+    "definition": "データの類似性などに基づいてグループに分ける手法。",
+    "example": "購入履歴の似た人を自動でグループにまとめる",
+    "topic": "教師なし学習",
+    "aliases": [],
+    "related": [
+      "supervised",
+      "rl",
+      "ml",
+      "regression"
+    ]
+  },
+  {
+    "id": "rl",
+    "chapter": 2,
+    "name": "強化学習",
+    "definition": "環境からの報酬を手掛かりに、行動の方策を学ぶ手法。",
+    "example": "ロボットがゴールで報酬を得て行動を改善する",
+    "topic": "強化学習",
+    "aliases": [],
+    "related": [
+      "supervised",
+      "cluster",
+      "ml",
+      "regression"
+    ]
+  },
+  {
+    "id": "perceptron",
+    "chapter": 3,
+    "name": "パーセプトロン",
+    "definition": "重み付き和としきい値によって判断する基本的なモデル。",
+    "example": "入力の重み付き和が境界以上なら1、それ以外なら0を返す",
+    "topic": "ニューラルネットワークとディープラーニング",
+    "aliases": [],
+    "related": [
+      "relu",
+      "weight",
+      "threshold"
+    ]
+  },
+  {
+    "id": "relu",
+    "chapter": 3,
+    "name": "ReLU",
+    "definition": "入力と0を比べ、大きい方を返す活性化関数。",
+    "example": "−2を0に変え、3はそのまま通す",
+    "topic": "活性化関数",
+    "aliases": [],
+    "related": [
+      "perceptron",
+      "weight",
+      "threshold"
+    ]
+  },
+  {
+    "id": "backprop",
+    "chapter": 4,
+    "name": "誤差逆伝播法",
+    "definition": "出力側から入力側へ連鎖律を使い、パラメータに対する損失の勾配を計算する方法。",
+    "example": "最後の層から順に微分を伝えて各重みの勾配を得る",
+    "topic": "誤差逆伝播法",
+    "aliases": [],
+    "related": [
+      "rate"
+    ]
+  },
+  {
+    "id": "rate",
+    "chapter": 4,
+    "name": "学習率",
+    "definition": "勾配を使ってパラメータを更新する際の歩幅を調整する値。",
+    "example": "更新が大きすぎて損失が発散したので歩幅を小さくする",
+    "topic": "最適化手法",
+    "aliases": [],
+    "related": [
+      "backprop"
+    ]
+  },
+  {
+    "id": "cnn",
+    "chapter": 5,
+    "name": "CNN",
+    "definition": "畳み込み層を使い、画像などの局所的な特徴を捉えるニューラルネットワーク。",
+    "example": "フィルタで局所的な特徴を抽出する画像分類モデル",
+    "topic": "畳み込み層",
+    "aliases": [
+      "畳み込みニューラルネットワーク",
+      "畳み込み"
+    ],
+    "related": [
+      "pool"
+    ]
+  },
+  {
+    "id": "pool",
+    "chapter": 5,
+    "name": "最大プーリング",
+    "definition": "指定された領域内の最大値を取り出す操作。",
+    "example": "領域内の値が2、8、3、1なら8を残す",
+    "topic": "プーリング層",
+    "aliases": [],
+    "related": [
+      "cnn"
+    ]
+  },
+  {
+    "id": "embedding",
+    "chapter": 6,
+    "name": "埋め込み",
+    "definition": "語や記号などを、学習したベクトルで表現すること。",
+    "example": "「猫」という語に学習済みの数値の列を割り当てる",
+    "topic": "自然言語処理",
+    "aliases": [],
+    "related": [
+      "attention"
+    ]
+  },
+  {
+    "id": "attention",
+    "chapter": 6,
+    "name": "Self-Attention",
+    "definition": "同じ系列内の要素同士の関係から重みを計算し、情報を集約する仕組み。",
+    "example": "文中の「それ」がどの語と関係するかに応じ情報を集める",
+    "topic": "Attention",
+    "aliases": [
+      "自己注意"
+    ],
+    "related": [
+      "embedding"
+    ]
+  },
+  {
+    "id": "overfit",
+    "chapter": 7,
+    "name": "過学習",
+    "definition": "訓練データに過度に適合し、未知のデータでの性能が低くなる現象。",
+    "example": "訓練誤差は減るのに検証誤差は増え続ける",
+    "topic": "モデルの選択・評価",
+    "aliases": [],
+    "related": [
+      "precision",
+      "recall",
+      "generalization",
+      "training",
+      "test"
+    ]
+  },
+  {
+    "id": "precision",
+    "chapter": 7,
+    "name": "適合率",
+    "definition": "陽性と予測した中で、実際に陽性だった割合。",
+    "example": "陽性と予測した10件のうち正しかった8件の割合",
+    "topic": "モデルの選択・評価",
+    "aliases": [],
+    "related": [
+      "overfit",
+      "recall",
+      "generalization",
+      "training",
+      "test"
+    ]
+  },
+  {
+    "id": "recall",
+    "chapter": 7,
+    "name": "再現率",
+    "definition": "実際の陽性の中で、正しく陽性と予測できた割合。",
+    "example": "実際の陽性20件のうち検出できた15件の割合",
+    "topic": "モデルの選択・評価",
+    "aliases": [],
+    "related": [
+      "overfit",
+      "precision",
+      "generalization",
+      "training",
+      "test"
+    ]
+  },
+  {
+    "id": "hallucination",
+    "chapter": 8,
+    "name": "ハルシネーション",
+    "definition": "生成AIが事実に反する内容などをもっともらしく生成する現象。",
+    "example": "生成AIが存在しない文献を引用する",
+    "topic": "データ生成",
+    "aliases": [],
+    "related": [
+      "sampling"
+    ]
+  },
+  {
+    "id": "sampling",
+    "chapter": 8,
+    "name": "サンプリングバイアス",
+    "definition": "データの抽出方法などによって、標本が対象集団を適切に反映しない偏り。",
+    "example": "全国の交通調査で都市部の人だけに聞く",
+    "topic": "データの収集・加工・分析・学習",
+    "aliases": [],
+    "related": [
+      "hallucination"
+    ]
+  },
+  {
+    "id": "ai",
+    "chapter": 1,
+    "name": "人工知能",
+    "definition": "人間の知的な活動を機械で実現しようとする技術や研究分野。",
+    "example": "将棋の局面から有望な手を探すシステム",
+    "topic": "人工知能の定義",
+    "aliases": [
+      "AI"
+    ],
+    "related": [
+      "narrow",
+      "expert"
+    ]
+  },
+  {
+    "id": "ml",
+    "chapter": 2,
+    "name": "機械学習",
+    "definition": "データの規則性を利用して予測や判断の方法を獲得する技術。",
+    "example": "多くの売上データから気温と販売数の関係を見つける",
+    "topic": "機械学習",
+    "aliases": [],
+    "related": [
+      "supervised",
+      "cluster",
+      "rl",
+      "regression"
+    ]
+  },
+  {
+    "id": "weight",
+    "chapter": 3,
+    "name": "重み",
+    "definition": "入力が計算結果に与える影響を調整する係数。",
+    "example": "入力の影響を2倍にするために掛ける係数",
+    "topic": "ニューラルネットワークとディープラーニング",
+    "aliases": [],
+    "related": [
+      "perceptron",
+      "relu",
+      "threshold"
+    ]
+  },
+  {
+    "id": "threshold",
+    "chapter": 3,
+    "name": "しきい値",
+    "definition": "判断の結果が切り替わる境界の値。",
+    "example": "80点以上を合格と決めた場合の80点",
+    "topic": "ニューラルネットワークとディープラーニング",
+    "aliases": [
+      "閾値"
+    ],
+    "related": [
+      "perceptron",
+      "relu",
+      "weight"
+    ]
+  },
+  {
+    "id": "generalization",
+    "chapter": 7,
+    "name": "汎化性能",
+    "definition": "学習に使っていない新しいデータにも適切に対応できる能力。",
+    "example": "練習で見なかった例にも安定して正答できる力",
+    "topic": "モデルの選択・評価",
+    "aliases": [
+      "汎化能力",
+      "はんかせいのう"
+    ],
+    "related": [
+      "overfit",
+      "training",
+      "test"
+    ]
+  },
+  {
+    "id": "training",
+    "chapter": 7,
+    "name": "訓練データ",
+    "definition": "モデルが規則性を獲得するための事例の集合。",
+    "example": "モデルの重みの調整に使った画像群",
+    "topic": "モデルの選択・評価",
+    "aliases": [],
+    "related": [
+      "overfit",
+      "precision",
+      "recall",
+      "generalization",
+      "test"
+    ]
+  },
+  {
+    "id": "test",
+    "chapter": 7,
+    "name": "テストデータ",
+    "definition": "学習やモデル選択から分離した最終評価用の事例の集合。",
+    "example": "完成したモデルの最終評価のために取り置いた画像群",
+    "topic": "モデルの選択・評価",
+    "aliases": [],
+    "related": [
+      "overfit",
+      "precision",
+      "recall",
+      "generalization",
+      "training"
+    ]
+  },
+  {
+    "id": "regression",
+    "chapter": 2,
+    "name": "回帰",
+    "definition": "連続的な数値を予測する課題。",
+    "example": "来月の電気代を予測する",
+    "topic": "教師あり学習",
+    "aliases": [],
+    "related": [
+      "supervised",
+      "cluster",
+      "rl",
+      "ml"
+    ]
+  },
+  {
+    "id": "pwa",
+    "chapter": 0,
+    "name": "PWA",
+    "definition": "Web技術を使い、インストールなどに対応できるアプリ。",
+    "example": "学習サイトをホーム画面に追加してアプリのように使う",
+    "topic": "",
+    "aliases": [],
+    "related": [
+      "idb"
+    ]
+  },
+  {
+    "id": "idb",
+    "chapter": 0,
+    "name": "IndexedDB",
+    "definition": "ブラウザ内で構造化されたデータを保管するデータベース。",
+    "example": "学習記録を端末内のブラウザに保存する仕組み",
+    "topic": "",
+    "aliases": [],
+    "related": [
+      "pwa"
+    ]
+  },
+  {
+    "id": "dartmouth",
+    "chapter": 1,
+    "name": "ダートマス会議",
+    "definition": "1956年に開かれ、人工知能研究の出発点の一つとなった会議。",
+    "example": "知能を機械で実現する研究者が米国で集まった夏の研究会",
+    "topic": "人工知能の定義",
+    "aliases": [],
+    "related": [
+      "narrow",
+      "expert",
+      "ai"
+    ]
+  },
+  {
+    "id": "generation",
+    "chapter": 6,
+    "name": "自己回帰型の言語モデル",
+    "definition": "前のトークン列を手掛かりに次のトークンの分布を予測するモデル。",
+    "example": "一語ずつ文脈を伸ばしながら文を生成する仕組み",
+    "topic": "自然言語処理",
+    "aliases": [
+      "次のトークン"
+    ],
+    "related": [
+      "embedding",
+      "attention"
+    ]
+  },
+  {
+    "id": "privacy",
+    "chapter": 8,
+    "name": "個人情報",
+    "definition": "生存する個人に関する情報で、特定の個人を識別できるものや個人識別符号を含むもの。",
+    "example": "顧客の氏名と住所の組み合わせ",
+    "topic": "個人情報保護法",
+    "aliases": [],
+    "related": [
+      "hallucination",
+      "sampling"
+    ]
+  },
+  {
+    "id": "activation",
+    "chapter": 3,
+    "name": "活性化関数",
+    "definition": "ニューロンの入力の合計などを出力に変換する関数の総称。",
+    "example": "シグモイドやReLUをまとめた呼び名",
+    "topic": "活性化関数",
+    "aliases": [],
+    "related": [
+      "perceptron",
+      "relu",
+      "weight"
+    ]
+  },
+  {
+    "id": "loss",
+    "chapter": 4,
+    "name": "損失関数",
+    "definition": "予測と正解のずれなどを学習のために数値化する関数。",
+    "example": "予測誤差を二乗して平均する計算を学習の目的に使う",
+    "topic": "誤差関数",
+    "aliases": [],
+    "related": [
+      "backprop",
+      "rate"
+    ]
+  },
+  {
+    "id": "gradient",
+    "chapter": 4,
+    "name": "勾配降下法",
+    "definition": "勾配の反対方向にパラメータを更新し、損失を小さくする方法。",
+    "example": "傾きが正なので重みを少し減らす更新方法",
+    "topic": "最適化手法",
+    "aliases": [],
+    "related": [
+      "backprop",
+      "rate",
+      "loss"
+    ]
+  },
+  {
+    "id": "accuracy",
+    "chapter": 7,
+    "name": "正解率",
+    "definition": "分類した全件のうち正しく判定した件数の割合。",
+    "example": "陽性と陰性を合わせて100件中90件を正しく判定したときの90%",
+    "topic": "モデルの選択・評価",
+    "aliases": [],
+    "related": [
+      "overfit",
+      "precision",
+      "recall"
+    ]
+  }
+]
