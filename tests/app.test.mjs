@@ -179,6 +179,12 @@ test('AI-001 offline steps, results and comparison',async()=>{
  await click('実際の処理を1ステップずつ見る')
  const box=async()=>[await p.locator('.trace').boundingBox(),await p.getByRole('button',{name:'次へ',exact:true}).boundingBox()]
  const initial=await box()
+ await click('条件')
+ await p.getByText(/待ち時間は計測外/).waitFor()
+ await p.getByLabel(/再生間隔/).press('ArrowRight')
+ await p.getByText('再生間隔 700ms').waitFor()
+ await click('閉じる')
+ assert.deepEqual(await box(),initial)
  const cells=()=>p.locator('.trace tbody tr:last-child td').allTextContents()
  assert.deepEqual(await cells(),['A+A','','','','',''])
  for(let i=1;i<=5;i++){
@@ -187,10 +193,10 @@ test('AI-001 offline steps, results and comparison',async()=>{
    assert.deepEqual(await box(),initial)
  }
  await p.getByText(/今のところ 1 位/).waitFor()
- assert.deepEqual(await cells(),['A+A','×','2','0','0%','1'])
+ assert.deepEqual(await cells(),['A+A','無','2','0','0%','1'])
  await p.getByLabel('訓練例').selectOption('1')
  await click('集計')
- assert.deepEqual(await cells(),['A+A','×','6','0','0%','1'])
+ assert.deepEqual(await cells(),['A+A','無','6','0','0%','1'])
  assert.deepEqual(await box(),initial)
  await click('次へ')
  await p.locator('.trace tbody tr').nth(1).waitFor()

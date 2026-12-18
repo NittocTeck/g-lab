@@ -36,3 +36,17 @@
 .trace [aria-current] {box-shadow:inset 0 -3px #efb52b}
 .trace td[aria-current] {background:var(--focus);font-weight:bold}
 .mx-foot {font-size:11px;align-content:center}
+main.shell:has(.watching) {padding:0}
+.watching {display:grid;grid-template-rows:40px minmax(0,1fr) 44px;gap:6px;padding:6px 0;height:calc(100dvh - 79px);min-height:370px}
+@media(max-width:740px){
+  .watching {height:calc(100dvh - 132px - env(safe-area-inset-bottom))}
+}
+.watching .back {margin:0;font-size:13px}
+.watching h1 {font-size:clamp(13px,4vw,18px)}
+.watching .tag {padding:8px clamp(5px,2vw,12px);white-space:nowrap}
+.watching>section.panel {margin:0;padding:5px 6px;min-width:0}
+.watching>div {margin:0;min-width:0}
+.watching .trace {height:100%;margin:0;grid-template-rows:36px 34px minmax(0,1fr) 17px;gap:3px}
+.watching .trace th,.watching .trace td {padding:5px 1px;font-size:13px}
+.watching .trace th {font-size:12px}
+.watching [role=status] {position:absolute;bottom:125px;background:var(--surface,white);padding:6px;border-radius:8px;pointer-events:none}

@@ -55,9 +55,10 @@ export function Guide(){
   const rows=step===4?[...examples,extra]:examples
   const search=useMemo(()=>step===4?explore([...examples,extra]):initial,[step,extra])
   const after=search.results.filter(t=>t.accuracy===1)
-  if(index>=0)return <div className="reading explorer">
+  if(index>=0)return <div className="reading explorer watching">
+    <div className="flex items-center justify-between">
     <button className="keyword" onClick={()=>seek(-1)}>← ガイドに戻る</button>
-    <h1>AI-001 の処理履歴</h1>
+    <h1>AI-001 の処理履歴</h1></div>
     <section className="panel p-4 my-3"><Diagram frame={inspect(search.frames,index,'accuracy',false)} rows={rows}/></section>
     <div className="flex gap-2"><button className="secondary grow" disabled={!index} onClick={()=>seek(index-1)}>前の処理</button>
     <button className="primary grow" onClick={()=>seek(index+1===search.frames.length?-1:index+1)}>{index+1===search.frames.length?'ガイドに戻る':'次の処理'}</button></div>

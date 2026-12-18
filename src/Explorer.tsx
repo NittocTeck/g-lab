@@ -62,14 +62,14 @@ export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metri
           const error=all?f.item?.mae:diff
           const rate=all?z?.n?z.relative/z.n:undefined:valid&&r.answer!==0?Math.abs(diff/r.answer):undefined
           const num=(n?:number)=>n===undefined||!Number.isFinite(n)?'—':n!==0&&Math.abs(n)<0.00001?n.toExponential(1):fmt(n)
-          const cells=[math(f.formula),!dedup?'—':f.duplicate?'○':'×',num(calc),num(error),rate===undefined?'—':num(rate*100)+'%',f.rank]
+          const cells=[math(f.formula),!dedup?'—':f.duplicate?'有':'無',num(calc),num(error),rate===undefined?'—':num(rate*100)+'%',f.rank]
           return <tr key={f.formula} className={f.phase>=3&&error===0?'exact':''}>
             {cells.map((value,j)=><td key={j} aria-current={formula===f.formula&&phase===j?'step':undefined}>{j<=f.phase?value:f.duplicate||f.phase===3&&!f.item?'—':''}</td>)}
           </tr>
         })}</tbody>
       </table>
     </div>
-    <div className="mx-foot">○ 重複　× なし　｜　暫定順位は訓練全体の{scores[metric]}</div>
+    <div className="mx-foot">暫定順位は訓練全体の{scores[metric]}</div>
   </div>
 }
 export function Explorer(){
@@ -86,6 +86,7 @@ export function Explorer(){
   const [frame,display]=useState<Frame>(),[step,jump]=useState(0)
   const [playing,play]=useState(false),[delay,speed]=useState(600)
   const [history,load]=useState<RecordData[]>([])
+  const conditions=useRef<HTMLDialogElement>(null)
   const worker=useRef<Worker|null>(null)
   const d=sets.find(t=>t.id===id)??sample
   const settings=mode===0?[a]:mode===1?[a,b]:Array.from({length:a.depth},(_,i)=>({...a,depth:i+1}))
@@ -107,6 +108,7 @@ export function Explorer(){
   function start(watch:boolean){
     if(blocked||!train)return
     reset()
+    if(watch)window.scrollTo(0,0)
     const w=new Worker(new URL('./search.worker.ts',import.meta.url),{type:'module'})
     worker.current=w
     view(watch?'観察':'結果')
@@ -144,12 +146,13 @@ export function Explorer(){
     const entry={date,settings,summary,metric,simple,rows:d.rows,name:d.name}
     try{await set(date,entry,archive);load([...history,entry]);say('実験の概要を保存しました')}catch{say('保存先の空き容量を確認してください')}
   }
-  return <div className="reading explorer">
+  return <div className={stage==="観察"?"reading explorer watching":"reading explorer"}>
     <div className="flex items-center justify-between">
       <Back href="#lab">AI実験室</Back>
-      {stage!=='設定'&&<button className="tag" onClick={reset}>{busy?'停止':'設定へ'}</button>}
+      {stage==="観察"&&<><h1>AI-001 法則発見</h1><button className="tag" aria-haspopup="dialog" onClick={()=>{play(false);conditions.current?.showModal()}}>条件</button></>}
+      {stage!=='設定'&&<button className="tag" onClick={reset}>{busy&&stage!=='観察'?'停止':'設定へ'}</button>}
     </div>
-    <h1>AI-001　法則発見</h1>
+    {stage!=="観察"&&<h1>AI-001　法則発見</h1>}
     {stage==="設定"&&<a className="keyword block my-2" href="#lab/guide">初めての方はこちら → ガイド付き実験</a>}
     {notice&&stage!=="観察"&&<p role="status" className="chapter-label my-2">{notice}</p>}
     {stage==='設定'?<>
@@ -178,7 +181,7 @@ export function Explorer(){
         </div>)}
       </details>
     </>:stage==='観察'?<>
-      <p className="muted trace-meta">{summary.length?"処理履歴":"ステップ観察"} ・ {step+1}手目<span>{describe(settings[run])}</span></p><section className="panel p-4 mt-3">{frame&&<Diagram frame={frame} rows={d.rows} metric={metric} dedup={settings[run].dedup}/>}</section>
+<section className="panel p-4 mt-3">{frame&&<Diagram frame={frame} rows={d.rows} metric={metric} dedup={settings[run].dedup}/>}</section>
       <div className="grid grid-cols-4 my-3 gap-1">
         <button className="tag" disabled={!step||busy} onClick={()=>{play(false);send({step:step-1})}}>戻る</button>
         <button className="tag" onClick={()=>play(!playing)}>{playing?'一時停止':'再生'}</button>
@@ -186,8 +189,13 @@ export function Explorer(){
         <button className="tag" disabled={busy} onClick={()=>{play(false);say('');view('結果');if(!summary.length)send({metric,simple})}}>結果へ</button>
       </div>
       {notice&&<p role="status">{notice}</p>}
-      <label>間隔 {delay}ms<input type="range" min={100} max={1500} step={100} value={delay} onChange={e=>speed(+e.target.value)}/></label>
+      <dialog ref={conditions} aria-label="探索条件" className="p-5">
+        <div className="flex items-center justify-between mb-3"><h2>探索条件</h2><button className="tag" onClick={()=>conditions.current?.close()}>閉じる</button></div>
+      <p className="muted trace-meta">{summary.length?"処理履歴":"ステップ観察"} ・ {step+1}手目<span>{describe(settings[run])}</span></p>
+        <p className="my-3">{d.name} ・ 訓練 {train}件 ・ {scores[metric]}</p>
+        <label>再生間隔 {delay}ms<input type="range" min={100} max={1500} step={100} value={delay} onChange={e=>speed(+e.target.value)}/></label>
       <p className="muted">観察は先頭1,000候補まで。待ち時間は計測外です。</p>
+      </dialog>
     </>:<>
       {busy&&<p role="status">計算中…</p>}
       {!!summary.length&&<>
