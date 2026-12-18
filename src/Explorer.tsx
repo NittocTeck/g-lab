@@ -144,7 +144,7 @@ export function Explorer(){
     </div>
     <h1>AI-001　法則発見</h1>
     {stage==="設定"&&<a className="keyword block my-2" href="#lab/guide">初めての方はこちら → ガイド付き実験</a>}
-    {notice&&<p role="status" className="chapter-label my-2">{notice}</p>}
+    {notice&&stage!=="観察"&&<p role="status" className="chapter-label my-2">{notice}</p>}
     {stage==='設定'?<>
       <select className="w-full mt-3" aria-label="データセット" value={id} onChange={e=>choose(e.target.value)}>
         {[sample,...sets].map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
@@ -171,13 +171,14 @@ export function Explorer(){
         </div>)}
       </details>
     </>:stage==='観察'?<>
-      <p className="muted">{summary.length?"処理履歴":"ステップ観察"} ・ {step+1}手目　{describe(settings[run])}</p><section className="panel p-4 mt-3">{frame&&<Diagram key={frame.formula} frame={frame} rows={d.rows} metric={metric} dedup={settings[run].dedup}/>}</section>
-      <div className="flex justify-between my-3 gap-1">
+      <p className="muted trace-meta">{summary.length?"処理履歴":"ステップ観察"} ・ {step+1}手目<span>{describe(settings[run])}</span></p><section className="panel p-4 mt-3">{frame&&<Diagram key={frame.formula} frame={frame} rows={d.rows} metric={metric} dedup={settings[run].dedup}/>}</section>
+      <div className="grid grid-cols-4 my-3 gap-1">
         <button className="tag" disabled={!step||busy} onClick={()=>{play(false);send({step:step-1})}}>戻る</button>
         <button className="tag" onClick={()=>play(!playing)}>{playing?'一時停止':'再生'}</button>
         <button className="tag" disabled={busy} onClick={()=>{play(false);send({step:step+1})}}>次へ</button>
         <button className="tag" disabled={busy} onClick={()=>{play(false);say('');view('結果');if(!summary.length)send({metric,simple})}}>結果へ</button>
       </div>
+      {notice&&<p role="status">{notice}</p>}
       <label>間隔 {delay}ms<input type="range" min={100} max={1500} step={100} value={delay} onChange={e=>speed(+e.target.value)}/></label>
       <p className="muted">観察は先頭1,000候補まで。待ち時間は計測外です。</p>
     </>:<>

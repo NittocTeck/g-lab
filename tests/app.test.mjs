@@ -177,7 +177,13 @@ test('AI-001 offline steps, results and comparison',async()=>{
  await click('結果へ')
  await p.getByText('同率1位が3式').waitFor()
  await click('実際の処理を1ステップずつ見る')
- for(let i=0;i<5;i++)await click('次へ')
+ const box=async()=>[await p.locator('.trace').boundingBox(),await p.getByRole('button',{name:'次へ',exact:true}).boundingBox()]
+ const initial=await box()
+ for(let i=1;i<=5;i++){
+   await click('次へ')
+   await p.locator('.trace strong').filter({hasText:i+1+' / 6'}).waitFor()
+   assert.deepEqual(await box(),initial)
+ }
  await p.getByText(/今のところ 1 位/).waitFor()
  await click('結果へ')
  await p.locator('summary').click()
@@ -205,7 +211,12 @@ test('guide compares hypotheses and retries with diverse data', async()=>{
  await p.getByRole('button',{name:'8',exact:true}).click()
  await click('AIの探し方を見る')
  await click('A+Aの処理を1ステップずつ見る')
- await click('次の処理')
+ const next=p.getByText('次の処理',{exact:true})
+ const start=await next.boundingBox()
+ for(let i=0;i<5;i++){
+   await click('次の処理')
+   assert.deepEqual(await next.boundingBox(),start)
+ }
  await click('← ガイドに戻る')
  await click('A−A')
  await p.getByText('× 外す').waitFor()
