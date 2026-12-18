@@ -24,7 +24,10 @@
 .mx-head button {flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--edge)}
 .mx-head button[aria-pressed=true] {background:var(--brand);color:var(--surface,white)}
 .explorer .trace select,.mx-info {width:100%;min-height:0;padding:4px;text-align:center;background:#14998214;border-radius:8px;align-content:center}
-.mx-scroll {overflow:auto;overscroll-behavior:contain}
+.mx-window {position:relative;min-height:0;min-width:0;overflow:hidden}
+.mx-scroll {height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+.mx-scroll::-webkit-scrollbar {display:none;width:0;height:0}
+.mx-thumb {position:absolute;top:0;right:0;width:4px;background:var(--ink);border-radius:4px;opacity:0;pointer-events:none}
 .trace table {width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .trace th,.trace td {padding:8px 1px;border-bottom:1px solid var(--edge);overflow-wrap:anywhere;text-align:center}
 .trace th {position:sticky;top:0;background:#cdeee9;color:#104f49;font-weight:700}

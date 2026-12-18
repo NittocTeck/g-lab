@@ -36,10 +36,32 @@ export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metri
   const [i,select]=useState(0)
   const train=rows.filter(r=>!r.test),r=train[i]
   const viewport=useRef<HTMLDivElement>(null)
+  const thumb=useRef<HTMLSpanElement>(null)
+  const followed=useRef<number|null>(null)
+  function indicateScroll(){
+    const box=viewport.current,bar=thumb.current
+    if(!box||!bar)return
+    const {scrollTop,scrollHeight,clientHeight}=box
+    const automatic=scrollTop===followed.current
+    followed.current=null
+    if(automatic||scrollHeight<=clientHeight)return
+    const header=box.querySelector('thead')?.offsetHeight??0
+    const track=clientHeight-header
+    const size=Math.min(track,Math.max(24,track*track/(scrollHeight-header)))
+    const progress=Math.max(0,Math.min(1,scrollTop/(scrollHeight-clientHeight)))
+    bar.style.height=size+'px'
+    bar.style.transform='translateY('+(header+progress*(track-size))+'px)'
+    bar.getAnimations().forEach(a=>a.cancel())
+    bar.animate([{opacity:.55},{opacity:.55,offset:.72},{opacity:0}],650)
+  }
   const {phase,formula}=frame
   useLayoutEffect(()=>{
     const box=viewport.current
-    if(box)box.scrollTop=box.scrollHeight
+    if(box){
+      box.scrollTop=box.scrollHeight
+      followed.current=box.scrollTop
+      thumb.current?.getAnimations().forEach(a=>a.cancel())
+    }
   },[phase,formula,all,i])
   const labels=all?['数式','重複','平均値','MAE','平均誤差率','順位']:['数式','重複','計算','誤差','誤差率','順位']
   const hints=['式を追加',!dedup?'判定オフ':frame.duplicate?math(frame.duplicate)+' と重複。計算を省略':'重複なし。計算へ',all?'予測値の平均':'AとBを代入',!frame.item?'無効な式を除外':all?'絶対誤差の平均':'計算 − 正解',all?'絶対誤差率の平均':'誤差 ÷ 正解 の絶対値', '今のところ '+frame.rank+' 位']
@@ -55,7 +77,8 @@ export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metri
         <select aria-label="データ（訓練用）" value={i} onChange={e=>select(Number(e.target.value))}>{train.map((t,j)=><option key={j} value={j}>データ {j+1}/{train.length} A={t.a} B={t.b} 正解={t.answer}</option>)}</select>
         <button aria-label="次のデータ" disabled={train.length===1} onClick={()=>select(j=>(j+1)%train.length)}>›</button>
       </div>}
-    <div className="mx-scroll" ref={viewport}>
+    <div className="mx-window">
+      <div className="mx-scroll" ref={viewport} onScroll={indicateScroll}>
       <table aria-label="探索マトリックス">
         <thead><tr>{labels.map((label,j)=><th scope="col" key={j} aria-current={phase===j?'step':undefined}>{label}</th>)}</tr></thead>
         <tbody>{frame.matrix?.map(f=>{
@@ -73,6 +96,8 @@ export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metri
           </tr>
         })}</tbody>
       </table>
+      </div>
+      <span className="mx-thumb" aria-hidden="true" ref={thumb}/>
     </div>
     <div className="mx-foot">暫定順位は訓練全体の{scores[metric]}</div>
   </div>

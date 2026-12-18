@@ -275,3 +275,25 @@ test('individual percentage rounds to one decimal place',async()=>{
   await p.getByRole('cell',{name:'83.3%',exact:true}).waitFor()
  }finally{await p.close()}
 })
+
+test('matrix keeps column widths and only overlays a temporary manual scroll indicator',async()=>{
+ const p=await browser.newPage({viewport:{width:320,height:568}})
+ try{
+  p.setDefaultTimeout(5000)
+  await p.goto(url+'#lab/search')
+  await p.getByText('ステップ観察').click()
+  await p.locator('.mx-scroll th').first().waitFor()
+  const widths=()=>p.locator('.mx-scroll th').evaluateAll(cols=>cols.map(c=>c.getBoundingClientRect().width))
+  const initial=await widths()
+  const next=p.getByRole('button',{name:'次へ',exact:true})
+  for(let i=0;i<65;i++)await next.click()
+  await p.waitForFunction(()=>document.querySelector('.mx-scroll').scrollTop>0)
+  assert.deepEqual(await widths(),initial)
+  assert.equal(await p.locator('.mx-thumb').evaluate(e=>getComputedStyle(e).opacity),'0')
+  await p.locator('.mx-scroll').hover()
+  await p.mouse.wheel(0,-90)
+  await p.waitForFunction(()=>+getComputedStyle(document.querySelector('.mx-thumb')).opacity>0)
+  assert.deepEqual(await widths(),initial)
+  await p.waitForFunction(()=>getComputedStyle(document.querySelector('.mx-thumb')).opacity==='0')
+ }finally{await p.close()}
+})
