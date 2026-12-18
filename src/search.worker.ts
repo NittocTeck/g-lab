@@ -1,4 +1,4 @@
-import {Search,compare,estimate} from './search'
+import {Search,inspect,compare,estimate} from './search'
 import type {Candidate,Metric,Options} from './search'
 import type {Row} from './dataset'
 let runs:Search[]=[]
@@ -31,13 +31,11 @@ self.onmessage=({data})=>{
         return {...item,rank:rankAt+1}
       })})
     }else if(data.step!==undefined){
-      const r=runs[0]
+      const r=runs[data.run??0]
       if(!r.finished&&r.frames.length<6000&&r.stats.generated<=1000)r.advance(data.step)
       const frame=r.frames[data.step]
       if(!frame){postMessage({end:true});return}
-      const best=r.frames.slice(0,data.step+1).reduce<Candidate|undefined>((b,f)=>
-        f.phase===5&&f.item&&(!b||cmp(f.item,b)<0)?f.item:b,undefined)
-      postMessage({frame:{...frame,best},step:data.step})
+      postMessage({frame:inspect(r.frames,data.step,metric,simple),step:data.step})
     }else{
       runs.forEach(r=>r.advance(Infinity))
       rank()

@@ -68,7 +68,7 @@ function score(tree:Tree,rows:Row[],stats:Stats):Score|null{
 export function compare(a:Candidate,b:Candidate,m:Metric,simple:boolean){
   return (m==='accuracy'?b[m]-a[m]:a[m]-b[m])||(simple?a.formula.length-b.formula.length:0)
 }
-export type Frame={formula:string;phase:number;duplicate?:string;item?:Candidate;best?:Candidate}
+export type Frame={rank?:number;count?:number;ties?:number;formula:string;phase:number;duplicate?:string;item?:Candidate;best?:Candidate}
 export class Search {
   stats:Stats={generated:0,duplicates:0,invalid:0,calls:0,ms:0,early:false}
   results:Candidate[]=[]
@@ -124,4 +124,14 @@ export class Search {
     }
     this.stats.ms+=performance.now()-start
   }
+}
+
+export function inspect(frames:Frame[],step:number,metric:Metric,simple:boolean):Frame {
+  const frame=frames[step]
+  const ranked=frames.slice(0,step+1).flatMap(f=>f.phase===5&&f.item?[f.item]:[])
+  const cmp=(a:Candidate,b:Candidate)=>compare(a,b,metric,simple)
+  const best=ranked.reduce<Candidate|undefined>((b,a)=>!b||cmp(a,b)<0?a:b,undefined)
+  const item=frame.item
+  const rank=frame.phase===5&&item?1+ranked.filter(a=>cmp(a,item)<0).length:undefined
+  return {...frame,best,rank,count:ranked.length,ties:best?ranked.filter(a=>!cmp(a,best)).length:0}
 }

@@ -22,3 +22,9 @@
 .ast ul li {border-top:3px solid var(--edge)}
 .run progress {width:100%;height:9px;accent-color:#09a594}
 .run progress + progress {accent-color:#699bfa}
+.trace {text-align:center;min-height:230px;overflow-wrap:anywhere}
+.trace span[aria-current],.trace b {color:var(--brand);font-weight:800}
+.trace>div span {font-size:12px;padding:5px 0;border-bottom:3px solid var(--edge)}
+.trace span[aria-current] {border-color:var(--brand)}
+.trace h2 {font-size:26px;margin:12px 0}
+.trace p {margin-top:8px}

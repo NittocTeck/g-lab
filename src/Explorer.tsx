@@ -34,7 +34,7 @@ function Config({o,change}:{o:Options;change:(o:Options)=>void}){
 function Branch({t}:{t:Tree}){
   return <li><span>{math(t.op)}</span>{!!t.children.length&&<ul>{t.children.map((n,i)=><Branch key={i} t={n}/>)}</ul>}</li>
 }
-function Diagram({frame,rows}:{frame:Frame;rows:Dataset['rows']}){
+export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metric;dedup?:boolean;frame:Frame;rows:Dataset['rows']}){
   const {formula,phase,item,duplicate,best}=frame
   const tree=ast(formula)
   const train=rows.filter(r=>!r.test)
@@ -42,18 +42,27 @@ function Diagram({frame,rows}:{frame:Frame;rows:Dataset['rows']}){
   const r=train[i]??train[0]
   const value=evaluate(tree,r)
   return <>
-    <strong className="chapter-label">{phase+1} / 6　{phases[phase]}</strong>
-    <h2 className="text-center my-2">{math(formula)}</h2>
-    <div className="text-center muted">探索経路　{Array.from({length:(formula.length+1)/2},(_,i)=>math(formula.slice(0,2*i+1))).join(' → ')}</div>
-    <ul className="ast"><Branch t={tree}/></ul>
-    {phase===1&&<p>{duplicate?math(duplicate)+' と重複。評価を省略し、枝は残します。':'評価に進みます'}</p>}
-    {phase>=2&&<>
-      <input aria-label="訓練例" type="range" min={0} max={train.length-1} value={i} onChange={e=>select(+e.target.value)}/>
-      <p>例 {i+1}　{math(formula).replaceAll('A','('+r.a+')').replaceAll('B','('+r.b+')')} ＝ {Number.isFinite(value)?fmt(value):'計算不可'}</p>
-    </>}
-    {phase>=3&&<p>{item?'正解 '+r.answer+'　誤差 '+fmt(value-r.answer):'ゼロ除算または範囲外を含むので除外'}</p>}
-    {phase>=4&&item&&<p>正答率 {fmt(item.accuracy*100)}%　MAE {fmt(item.mae)}　MSE {fmt(item.mse)}</p>}
-    <p className="chapter-label mt-3">暫定首位　{best?math(best.formula):'—'}</p>
+    <div className="trace" aria-live="polite">
+      <div className="flex justify-between">{phases.map((name,n)=><span key={n} aria-current={n===phase?'step':undefined}>{name}</span>)}</div>
+      <h2>{math(formula)}</h2>
+      <strong>{phase+1} / 6　{[
+        '式の末尾に演算子と文字を追加',
+        !dedup?'重複判定はオフ。すべて計算します':duplicate?math(duplicate)+' と同じ式。計算を省いて次へ':'同じ式はまだないので計算へ',
+        'AとBに訓練例の数字を入れよう',
+        item?'計算結果から正解を引こう':'計算できない例があるので除外',
+        '訓練'+train.length+'件をまとめて採点',
+        'この式は今のところ '+frame.rank+' 位（全'+frame.count+'式）'
+      ][phase]}</strong>
+      {phase===0&&<><p>{Array.from({length:(formula.length+1)/2},(_,i)=>math(formula.slice(0,2*i+1))).join(' → ')}</p><ul className="ast"><Branch t={tree}/></ul></>}
+      {(phase===2||phase===3)&&<>
+        <p>例 {i+1} / {train.length}　A = {r.a}　B = {r.b}</p>
+        <b>{math(formula).replaceAll('A','('+r.a+')').replaceAll('B','('+r.b+')')} ＝ {Number.isFinite(value)?fmt(value):'計算不可'}</b>
+        {phase===3&&item&&<p>誤差 ＝ {fmt(value)} − ({r.answer}) ＝ {fmt(value-r.answer)}</p>}
+        {train.length>1&&<input aria-label="訓練例" type="range" min={0} max={train.length-1} value={i} onChange={e=>select(+e.target.value)}/>}
+      </>}
+      {phase>=4&&item&&<p>{metric==='accuracy'?'正答率　'+Math.round(item.accuracy*train.length)+'問正解 ／ '+train.length+'問 ＝ '+fmt(item.accuracy*100)+'%':(metric==='mae'?'絶対誤差の平均':'二乗誤差の平均')+' ＝ '+fmt(item[metric])+'（小さいほど上位）'}</p>}
+      <p className="chapter-label">暫定首位　{best?math(best.formula)+(frame.ties!>1?' ほか'+(frame.ties!-1)+'式':''):'まだ採点前'}</p>
+    </div>
   </>
 }
 export function Explorer(){
@@ -86,7 +95,7 @@ export function Explorer(){
   }
   function send(payload:object){
     wait(true)
-    worker.current?.postMessage(payload)
+    worker.current?.postMessage({run,...payload})
   }
   function start(watch:boolean){
     if(blocked||!train)return
@@ -151,8 +160,8 @@ export function Explorer(){
         <p className="muted">候補 {fmt(total)}式　最大 {fmt(calls)}計算</p>
         {(!train||blocked||calls>=1000000)&&<p role="alert">{!train?'訓練例が必要です':blocked?'上限超過（100万式・2,000万計算）。深さか件数を減らしてください。':'高負荷です。実行中も停止できます。'}</p>}
         <div className="flex gap-2 mt-3">
-          {mode===0&&<button className="secondary grow" disabled={blocked||!train} onClick={()=>start(true)}>ステップ観察</button>}
-          <button className="primary grow" disabled={blocked||!train} onClick={()=>start(false)}>探索開始</button>
+          {mode===0&&<button className="primary grow" disabled={blocked||!train} onClick={()=>start(true)}>ステップ観察</button>}
+          <button className="secondary grow" disabled={blocked||!train} onClick={()=>start(false)}>結果まで一気に計算</button>
         </div>
       </div>
       <details className="mt-4"><summary>保存した実験（{history.length}）</summary>
@@ -162,18 +171,24 @@ export function Explorer(){
         </div>)}
       </details>
     </>:stage==='観察'?<>
-      <section className="panel p-4 mt-3">{frame&&<Diagram frame={frame} rows={d.rows}/>}</section>
+      <p className="muted">{summary.length?"処理履歴":"ステップ観察"} ・ {step+1}手目　{describe(settings[run])}</p><section className="panel p-4 mt-3">{frame&&<Diagram key={frame.formula} frame={frame} rows={d.rows} metric={metric} dedup={settings[run].dedup}/>}</section>
       <div className="flex justify-between my-3 gap-1">
         <button className="tag" disabled={!step||busy} onClick={()=>{play(false);send({step:step-1})}}>戻る</button>
         <button className="tag" onClick={()=>play(!playing)}>{playing?'一時停止':'再生'}</button>
         <button className="tag" disabled={busy} onClick={()=>{play(false);send({step:step+1})}}>次へ</button>
-        <button className="tag" disabled={busy} onClick={()=>{play(false);say('');view('結果');send({metric,simple})}}>結果へ</button>
+        <button className="tag" disabled={busy} onClick={()=>{play(false);say('');view('結果');if(!summary.length)send({metric,simple})}}>結果へ</button>
       </div>
       <label>間隔 {delay}ms<input type="range" min={100} max={1500} step={100} value={delay} onChange={e=>speed(+e.target.value)}/></label>
       <p className="muted">観察は先頭1,000候補まで。待ち時間は計測外です。</p>
     </>:<>
       {busy&&<p role="status">計算中…</p>}
       {!!summary.length&&<>
+        <button className="primary w-full my-2" disabled={busy} onClick={()=>{say('');display(undefined);view('観察');send({step:0});window.scrollTo(0,0)}}>実際の処理を1ステップずつ見る</button>
+        <p className="muted">式の生成 → 計算 → 採点 → 順位更新</p>
+        {summary.length>1&&<select aria-label="実験条件" className="w-full" disabled={busy} value={run} onChange={e=>pageAt(+e.target.value,0)}>{settings.map((o,i)=><option key={i} value={i}>{i+1}. {describe(o)}</option>)}</select>}
+        <h2 className="mt-3">{active.ties>1?'同率1位が'+active.ties+'式':active.best?'1位　'+math(active.best.formula):'有効な式なし'}</h2>
+        {active.ties>1&&<p>同じ順位でも「予測」はどう違うかな？</p>}
+        <details className="my-2"><summary>採点方法・処理統計・保存（{scores[metric]}）</summary>
         {controls}
         {summary.length>1&&<p className="muted">上段は計算回数、下段は処理時間。各条件を押すと順位表が切り替わります。</p>}
         {summary.map((r,i)=><button key={i} className="panel run" aria-pressed={run===i} disabled={busy} onClick={()=>pageAt(i,0)}>
@@ -186,9 +201,10 @@ export function Explorer(){
         </button>)}
         <p className="muted">計算回数は訓練とテストの合計。時間は端末や実行ごとに変わります。</p>
         <button className="keyword my-3" disabled={busy} onClick={save}>実験の概要を保存</button>
+        </details>
         {active?.early&&<p>高速モードで未探索の候補があります。</p>}
         {active?.best&&active.best.accuracy<1&&<p>完全一致なし。最良候補を表示します。</p>}
-        {active?.ties>1&&<p>同率首位が複数あります。異なる入力の例題を追加してみよう。</p>}
+
         <div className="flex gap-3 my-3">
           <label>予測 A<input type="number" value={x} onChange={e=>setX(e.target.value)}/></label>
           <label>予測 B<input type="number" value={y} onChange={e=>setY(e.target.value)}/></label>

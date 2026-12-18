@@ -1,9 +1,10 @@
-import {useState} from 'react'
+import {useMemo,useState} from 'react'
 import {ArrowRight,ChevronRight,ChevronLeft,Database,SlidersHorizontal,Activity} from 'lucide-react'
 import {Avatar} from './Mascot'
 import {Back} from './Back'
 import {Linked} from './Terms'
-import {ast,basic,evaluate,Search} from './search'
+import {Diagram} from './Explorer'
+import {ast,basic,evaluate,Search,inspect} from './search'
 import './guide.css'
 
 export function LabHome(){
@@ -31,9 +32,10 @@ const target=example(3,5)
 function explore(rows:typeof examples){
   const search=new Search(rows,{...basic,depth:1})
   search.advance(Infinity)
-  return search.results
+  return search
 }
-const candidates=explore(examples)
+const initial=explore(examples)
+const candidates=initial.results
 const matches=candidates.filter(t=>t.accuracy===1)
 const pretty=(s:string)=>s.replace('*','×').replace('/','÷').replace('-','−')
 const substitute=(s:string,r:typeof target)=>pretty(s).replaceAll('A',String(r.a)).replaceAll('B',String(r.b))
@@ -49,7 +51,17 @@ export function Guide(){
   const [why,reason]=useState('')
   const current=candidates[pos]
   const extra=extras[added]
-  const after=step===4?explore([...examples,extra]).filter(t=>t.accuracy===1):matches
+  const [index,seek]=useState(-1)
+  const rows=step===4?[...examples,extra]:examples
+  const search=useMemo(()=>step===4?explore([...examples,extra]):initial,[step,extra])
+  const after=search.results.filter(t=>t.accuracy===1)
+  if(index>=0)return <div className="reading explorer">
+    <button className="keyword" onClick={()=>seek(-1)}>← ガイドに戻る</button>
+    <h1>AI-001 の処理履歴</h1>
+    <section className="panel p-4 my-3"><Diagram frame={inspect(search.frames,index,'accuracy',false)} rows={rows} key={search.frames[index].formula}/></section>
+    <div className="flex gap-2"><button className="secondary grow" disabled={!index} onClick={()=>seek(index-1)}>前の処理</button>
+    <button className="primary grow" onClick={()=>seek(index+1===search.frames.length?-1:index+1)}>{index+1===search.frames.length?'ガイドに戻る':'次の処理'}</button></div>
+  </div>
   const resolved=after.length===1
   const single=current.accuracy===1
   function move(next:number){go(next);window.scrollTo(0,0)}
@@ -111,6 +123,7 @@ export function Guide(){
         {resolved&&<p><Linked>訓練データ</Linked>の偏りを減らすと、初めて見る問題も解けたね。別の問題にも対応できる力を「<Linked>汎化性能</Linked>」と呼ぶよ。</p>}
       </>}
     </section>
+    {(step===1||step===4)&&<button className="keyword" onClick={()=>{seek(step===1?search.frames.findIndex(f=>f.formula===current.formula):0);window.scrollTo(0,0)}}>{step===1?pretty(current.formula):'追加後'}の処理を1ステップずつ見る</button>}
     <div className="guide-next">
       {step>0&&<button className="secondary" onClick={()=>move(step-1)}>戻る</button>}
       {step<4?<button className="primary" disabled={(!step&&!guess)||(step===3&&!extra)} onClick={()=>move(step+1)}>{actions[step]}<ArrowRight size={17}/></button>
