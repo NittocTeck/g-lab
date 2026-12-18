@@ -1,14 +1,13 @@
-import {useEffect,useRef,useState} from 'react'
+import {useLayoutEffect,useEffect,useRef,useState} from 'react'
 import {values,createStore,set} from 'idb-keyval'
 import {Back} from './Back'
 import {leakage,type Dataset} from './dataset'
-import {ast,basic,estimate,evaluate,type Candidate,type Frame,type Metric,type Options,type Stats,type Tree} from './search'
+import {ast,basic,estimate,evaluate,type Candidate,type Frame,type Metric,type Options,type Stats} from './search'
 import './explorer.css'
 
 type Summary=Stats & {total:number;ties:number;best?:Candidate}
 type Ranking=Candidate & {rank:number}
 const scores={accuracy:'正答率',mae:'MAE',mse:'MSE'}
-const phases=['数式生成','重複判定','代入','誤差','評価','順位更新']
 const fmt=(n:number)=>n.toLocaleString('ja-JP',{maximumFractionDigits:5})
 const math=(s:string)=>s.replaceAll('*','×').replaceAll('/','÷')
 const sample={id:'demo',name:'例題・足し算',rows:[1,2,3,4,5].map(a=>({a,b:a,answer:a+a,test:false})).concat([{a:3,b:5,answer:8,test:true}])}
@@ -31,39 +30,47 @@ function Config({o,change}:{o:Options;change:(o:Options)=>void}){
     <label><input type="checkbox" checked={o.dedup} onChange={e=>change({...o,dedup:e.target.checked})}/> 重複判定</label>
   </div>
 }
-function Branch({t}:{t:Tree}){
-  return <li><span>{math(t.op)}</span>{!!t.children.length&&<ul>{t.children.map((n,i)=><Branch key={i} t={n}/>)}</ul>}</li>
-}
 export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metric;dedup?:boolean;frame:Frame;rows:Dataset['rows']}){
-  const {formula,phase,item,duplicate,best}=frame
-  const tree=ast(formula)
-  const train=rows.filter(r=>!r.test)
+  const [all,toggle]=useState(false)
   const [i,select]=useState(0)
-  const r=train[i]??train[0]
-  const value=evaluate(tree,r)
-  return <>
-    <div className="trace" aria-live="polite">
-      <div className="flex justify-between">{phases.map((name,n)=><span key={n} aria-current={n===phase?'step':undefined}>{name}</span>)}</div>
-      <h2>{math(formula)}</h2>
-      <strong>{phase+1} / 6　{[
-        '式の末尾に演算子と文字を追加',
-        !dedup?'重複判定はオフ。すべて計算します':duplicate?math(duplicate)+' と同じ式。計算を省いて次へ':'同じ式はまだないので計算へ',
-        'AとBに訓練例の数字を入れよう',
-        item?'計算結果から正解を引こう':'計算できない例があるので除外',
-        '訓練'+train.length+'件をまとめて採点',
-        'この式は今のところ '+frame.rank+' 位（全'+frame.count+'式）'
-      ][phase]}</strong>
-      {phase===0&&<><p>{Array.from({length:(formula.length+1)/2},(_,i)=>math(formula.slice(0,2*i+1))).join(' → ')}</p><ul className="ast"><Branch t={tree}/></ul></>}
-      {(phase===2||phase===3)&&<>
-        <p>例 {i+1} / {train.length}　A = {r.a}　B = {r.b}</p>
-        <b>{math(formula).replaceAll('A','('+r.a+')').replaceAll('B','('+r.b+')')} ＝ {Number.isFinite(value)?fmt(value):'計算不可'}</b>
-        {phase===3&&item&&<p>誤差 ＝ {fmt(value)} − ({r.answer}) ＝ {fmt(value-r.answer)}</p>}
-        {train.length>1&&<input aria-label="訓練例" type="range" min={0} max={train.length-1} value={i} onChange={e=>select(+e.target.value)}/>}
-      </>}
-      {phase>=4&&item&&<p>{metric==='accuracy'?'正答率　'+Math.round(item.accuracy*train.length)+'問正解 ／ '+train.length+'問 ＝ '+fmt(item.accuracy*100)+'%':(metric==='mae'?'絶対誤差の平均':'二乗誤差の平均')+' ＝ '+fmt(item[metric])+'（小さいほど上位）'}</p>}
-      <p className="chapter-label">暫定首位　{best?math(best.formula)+(frame.ties!>1?' ほか'+(frame.ties!-1)+'式':''):'まだ採点前'}</p>
+  const train=rows.filter(r=>!r.test),r=train[i]
+  const viewport=useRef<HTMLDivElement>(null)
+  const {phase,formula}=frame
+  useLayoutEffect(()=>{
+    const box=viewport.current
+    if(box)box.scrollTop=box.scrollHeight
+  },[phase,formula,all,i])
+  const labels=all?['数式','重複','平均値','MAE','平均誤差率','順位']:['数式','重複','計算','誤差','誤差率','順位']
+  const hints=['式を追加',!dedup?'判定オフ':frame.duplicate?math(frame.duplicate)+' と重複。計算を省略':'重複なし。計算へ',all?'予測値の平均':'AとBを代入',!frame.item?'無効な式を除外':all?'絶対誤差の平均':'計算 − 正解',all?'絶対誤差率の平均':'誤差 ÷ 正解 の絶対値', '今のところ '+frame.rank+' 位']
+  return <div className="trace">
+    <div className="mx-head">
+      <button aria-pressed={!all} onClick={()=>toggle(false)}>個別</button>
+      <button aria-pressed={all} onClick={()=>toggle(true)}>集計</button>
+      <strong aria-live="polite">{phase+1} / 6　{hints[phase]}</strong>
     </div>
-  </>
+    {all?<div className="mx-info">訓練 {train.length}件 ・ 誤差率は正解が0の例を除外</div>:
+      <select aria-label="訓練例" value={i} onChange={e=>select(Number(e.target.value))}>{train.map((t,j)=><option key={j} value={j}>例 {j+1}　A = {t.a}　B = {t.b}　正解 {t.answer}</option>)}</select>}
+    <div className="mx-scroll" ref={viewport}>
+      <table aria-label="探索マトリックス">
+        <thead><tr>{labels.map((label,j)=><th key={j} aria-current={phase===j?'step':undefined}>{label}</th>)}</tr></thead>
+        <tbody>{frame.matrix?.map(f=>{
+          const v=f.phase>=2?evaluate(ast(f.formula),r):NaN
+          const diff=v-r.answer
+          const valid=Number.isFinite(diff)
+          const z=f.summary
+          const calc=all?z?.mean:v
+          const error=all?f.item?.mae:diff
+          const rate=all?z?.n?z.relative/z.n:undefined:valid&&r.answer!==0?Math.abs(diff/r.answer):undefined
+          const num=(n?:number)=>n===undefined||!Number.isFinite(n)?'—':n!==0&&Math.abs(n)<0.00001?n.toExponential(1):fmt(n)
+          const cells=[math(f.formula),!dedup?'—':f.duplicate?'○':'×',num(calc),num(error),rate===undefined?'—':num(rate*100)+'%',f.rank]
+          return <tr key={f.formula} className={f.phase>=3&&error===0?'exact':''}>
+            {cells.map((value,j)=><td key={j} aria-current={formula===f.formula&&phase===j?'step':undefined}>{j<=f.phase?value:f.duplicate||f.phase===3&&!f.item?'—':''}</td>)}
+          </tr>
+        })}</tbody>
+      </table>
+    </div>
+    <div className="mx-foot">○ 重複　× なし　｜　暫定順位は訓練全体の{scores[metric]}</div>
+  </div>
 }
 export function Explorer(){
   const [sets,list]=useState<Dataset[]>([])
@@ -171,7 +178,7 @@ export function Explorer(){
         </div>)}
       </details>
     </>:stage==='観察'?<>
-      <p className="muted trace-meta">{summary.length?"処理履歴":"ステップ観察"} ・ {step+1}手目<span>{describe(settings[run])}</span></p><section className="panel p-4 mt-3">{frame&&<Diagram key={frame.formula} frame={frame} rows={d.rows} metric={metric} dedup={settings[run].dedup}/>}</section>
+      <p className="muted trace-meta">{summary.length?"処理履歴":"ステップ観察"} ・ {step+1}手目<span>{describe(settings[run])}</span></p><section className="panel p-4 mt-3">{frame&&<Diagram frame={frame} rows={d.rows} metric={metric} dedup={settings[run].dedup}/>}</section>
       <div className="grid grid-cols-4 my-3 gap-1">
         <button className="tag" disabled={!step||busy} onClick={()=>{play(false);send({step:step-1})}}>戻る</button>
         <button className="tag" onClick={()=>play(!playing)}>{playing?'一時停止':'再生'}</button>

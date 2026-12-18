@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {Search,basic,ast,canonical,estimate,size,compare} from '../src/search.ts'
+import {Search,inspect,basic,ast,canonical,estimate,size,compare} from '../src/search.ts'
 
 const rows=[1,2,3,4,5].map(a=>({a,b:a,answer:2*a,test:false})).concat({a:3,b:5,answer:8,test:true})
 function run(settings={}){
@@ -40,4 +40,15 @@ test('lazy step history and depth limits',()=>{
   assert.equal(estimate([opts],10).blocked,false)
   assert.equal(estimate([opts],100).blocked,true)
   assert.equal(estimate([{...basic,depth:5}],1).blocked,true)
+})
+
+test('matrix ranks only completed candidates and excludes zero targets from MAPE',()=>{
+  const s=new Search([{a:2,b:3,answer:5,test:false},{a:1,b:-1,answer:0,test:false}],{...basic,depth:1})
+  s.advance(Infinity)
+  const at=i=>inspect(s.frames,i,'mae',false).matrix
+  assert.deepEqual(at(5)[0].summary,{mean:3,relative:0.2,n:1})
+  assert.deepEqual(at(10).map(f=>f.rank),[1,undefined])
+  assert.deepEqual(at(11).map(f=>f.rank),[2,1])
+  assert.equal(at(5)[0].rank,1)
+  assert.equal(at(s.frames.length-1).find(f=>f.formula==='B+A').duplicate,'A+B')
 })

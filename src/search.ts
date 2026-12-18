@@ -52,12 +52,16 @@ export function evaluate(t:Tree,r:Row):number{
   const z=t.op==='+'?x+y:t.op==='-'?x-y:t.op==='*'?x*y:y===0?NaN:x/y
   return Number.isFinite(z)?z:NaN
 }
-function score(tree:Tree,rows:Row[],stats:Stats):Score|null{
+function score(tree:Tree,rows:Row[],stats:Stats,summary?:Aggregate):Score|null{
   if(!rows.length)return null
   let hits=0,abs=0,squared=0
   for(const row of rows){
     stats.calls++
-    const diff=evaluate(tree,row)-row.answer
+    const value=evaluate(tree,row),diff=value-row.answer
+    if(summary){
+      summary.mean+=value/rows.length
+      if(row.answer!==0){summary.relative+=Math.abs(diff/row.answer);summary.n++}
+    }
     if(!diff)hits++
     abs+=Math.abs(diff)
     squared+=diff*diff
@@ -68,7 +72,8 @@ function score(tree:Tree,rows:Row[],stats:Stats):Score|null{
 export function compare(a:Candidate,b:Candidate,m:Metric,simple:boolean){
   return (m==='accuracy'?b[m]-a[m]:a[m]-b[m])||(simple?a.formula.length-b.formula.length:0)
 }
-export type Frame={rank?:number;count?:number;ties?:number;formula:string;phase:number;duplicate?:string;item?:Candidate;best?:Candidate}
+type Aggregate={mean:number;relative:number;n:number}
+export type Frame={matrix?:Frame[];summary?:Aggregate;rank?:number;count?:number;ties?:number;formula:string;phase:number;duplicate?:string;item?:Candidate;best?:Candidate}
 export class Search {
   stats:Stats={generated:0,duplicates:0,invalid:0,calls:0,ms:0,early:false}
   results:Candidate[]=[]
@@ -96,18 +101,19 @@ export class Search {
         seen.set(key,formula)
       }
       yield {formula,phase:1}
-      yield {formula,phase:2}
-      const values=score(tree,train,this.stats)
+      const summary=this.stats.generated<=1000?{mean:0,relative:0,n:0}:undefined
+      const values=score(tree,train,this.stats,summary)
+      yield {formula,phase:2,summary:values?summary:undefined}
       if(!values){
         this.stats.invalid++
         yield {formula,phase:3}
         continue
       }
       const item={formula,...values,test:score(tree,test,this.stats)}
-      yield {formula,phase:3,item}
-      yield {formula,phase:4,item}
+      yield {formula,phase:3,item,summary}
+      yield {formula,phase:4,item,summary}
       this.results.push(item)
-      yield {formula,phase:5,item}
+      yield {formula,phase:5,item,summary}
       if(o.fast&&item.accuracy===1){
         this.stats.early=this.stats.generated<size(o.depth)
         break
@@ -128,10 +134,16 @@ export class Search {
 
 export function inspect(frames:Frame[],step:number,metric:Metric,simple:boolean):Frame {
   const frame=frames[step]
-  const ranked=frames.slice(0,step+1).flatMap(f=>f.phase===5&&f.item?[f.item]:[])
+  const visible=frames.slice(0,step+1).filter((_,i)=>i===step||frames[i+1].phase===0)
   const cmp=(a:Candidate,b:Candidate)=>compare(a,b,metric,simple)
-  const best=ranked.reduce<Candidate|undefined>((b,a)=>!b||cmp(a,b)<0?a:b,undefined)
-  const item=frame.item
-  const rank=frame.phase===5&&item?1+ranked.filter(a=>cmp(a,item)<0).length:undefined
-  return {...frame,best,rank,count:ranked.length,ties:best?ranked.filter(a=>!cmp(a,best)).length:0}
+  const ranked=visible.flatMap(f=>f.phase===5&&f.item?[f.item]:[]).sort(cmp)
+  const ranks=new Map<string,number>()
+  let rank=1
+  ranked.forEach((item,i)=>{
+    if(i&&cmp(item,ranked[i-1]))rank=i+1
+    ranks.set(item.formula,rank)
+  })
+  const matrix=visible.map(f=>({...f,rank:ranks.get(f.formula)}))
+  const best=ranked[0]
+  return {...frame,matrix,best,rank:ranks.get(frame.formula),count:ranked.length,ties:ranked.filter(a=>!cmp(a,best)).length}
 }

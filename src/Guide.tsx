@@ -58,7 +58,7 @@ export function Guide(){
   if(index>=0)return <div className="reading explorer">
     <button className="keyword" onClick={()=>seek(-1)}>← ガイドに戻る</button>
     <h1>AI-001 の処理履歴</h1>
-    <section className="panel p-4 my-3"><Diagram frame={inspect(search.frames,index,'accuracy',false)} rows={rows} key={search.frames[index].formula}/></section>
+    <section className="panel p-4 my-3"><Diagram frame={inspect(search.frames,index,'accuracy',false)} rows={rows}/></section>
     <div className="flex gap-2"><button className="secondary grow" disabled={!index} onClick={()=>seek(index-1)}>前の処理</button>
     <button className="primary grow" onClick={()=>seek(index+1===search.frames.length?-1:index+1)}>{index+1===search.frames.length?'ガイドに戻る':'次の処理'}</button></div>
   </div>
