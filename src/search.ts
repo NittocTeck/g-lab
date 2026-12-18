@@ -1,7 +1,7 @@
 import type {Row} from './dataset'
 export type Options={depth:number; advanced:boolean; dfs:boolean; fast:boolean; dedup:boolean}
 export const basic:Options={depth:2,advanced:false,dfs:false,fast:false,dedup:true}
-export type Metric='accuracy'|'mae'|'mse'
+export type Metric='accuracy'|'mae'|'mse'|'mape'
 export type Score=Record<Metric,number>
 export type Candidate=Score & {formula:string;test:Score|null}
 export type Stats={generated:number;duplicates:number;invalid:number;calls:number;ms:number;early:boolean}
@@ -54,20 +54,21 @@ export function evaluate(t:Tree,r:Row):number{
 }
 function score(tree:Tree,rows:Row[],stats:Stats,summary?:Aggregate):Score|null{
   if(!rows.length)return null
-  let hits=0,abs=0,squared=0
+  let hits=0,abs=0,squared=0,relative=0,n=0
   for(const row of rows){
     stats.calls++
     const value=evaluate(tree,row),diff=value-row.answer
+    if(row.answer!==0){relative+=Math.abs(diff/row.answer);n++}
     if(summary){
       summary.mean+=value/rows.length
-      if(row.answer!==0){summary.relative+=Math.abs(diff/row.answer);summary.n++}
+      summary.relative=relative;summary.n=n
     }
     if(!diff)hits++
     abs+=Math.abs(diff)
     squared+=diff*diff
     if(!Number.isFinite(squared))return null
   }
-  return {accuracy:hits/rows.length,mae:abs/rows.length,mse:squared/rows.length}
+  return {accuracy:hits/rows.length,mae:abs/rows.length,mse:squared/rows.length,mape:n?relative/n:NaN}
 }
 export function compare(a:Candidate,b:Candidate,m:Metric,simple:boolean){
   return (m==='accuracy'?b[m]-a[m]:a[m]-b[m])||(simple?a.formula.length-b.formula.length:0)

@@ -52,3 +52,10 @@ test('matrix ranks only completed candidates and excludes zero targets from MAPE
   assert.equal(at(5)[0].rank,1)
   assert.equal(at(s.frames.length-1).find(f=>f.formula==='B+A').duplicate,'A+B')
 })
+
+test('MAPE skips zero answers and is unavailable for all-zero test data',()=>{
+ const s=new Search([{a:1,b:1,answer:4,test:false},{a:3,b:2,answer:0,test:false},{a:2,b:2,answer:0,test:true}],{...basic,depth:1})
+ s.advance(Infinity)
+ assert.equal(s.results[0].mape,0.5)
+ assert.ok(Number.isNaN(s.results[0].test.mape))
+})

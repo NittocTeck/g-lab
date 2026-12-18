@@ -7,7 +7,9 @@ import './explorer.css'
 
 type Summary=Stats & {total:number;ties:number;best?:Candidate}
 type Ranking=Candidate & {rank:number}
-const scores={accuracy:'正答率',mae:'MAE',mse:'MSE'}
+const scores={accuracy:'正答率',mae:'MAE',mse:'MSE',mape:'MAPE'}
+const names={accuracy:'正答率',mae:'MAE（平均絶対誤差）',mse:'MSE（平均二乗誤差）',mape:'MAPE（平均絶対パーセント誤差）'}
+const metrics=Object.keys(scores) as Metric[]
 const oneDecimal=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:1})
 const fmt=(n:number)=>n.toLocaleString('ja-JP',{maximumFractionDigits:5})
 const math=(s:string)=>s.replaceAll('*','×').replaceAll('/','÷')
@@ -31,7 +33,7 @@ function Config({o,change}:{o:Options;change:(o:Options)=>void}){
     <label><input type="checkbox" checked={o.dedup} onChange={e=>change({...o,dedup:e.target.checked})}/> 重複判定</label>
   </div>
 }
-export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metric;dedup?:boolean;frame:Frame;rows:Dataset['rows']}){
+export function Diagram({frame,rows,metric,onMetric,dedup=true}:{metric:Metric;onMetric:(m:Metric)=>void;dedup?:boolean;frame:Frame;rows:Dataset['rows']}){
   const [all,toggle]=useState(false)
   const [i,select]=useState(0)
   const train=rows.filter(r=>!r.test),r=train[i]
@@ -63,15 +65,23 @@ export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metri
       thumb.current?.getAnimations().forEach(a=>a.cancel())
     }
   },[phase,formula,all,i])
-  const labels=all?['数式','重複','平均値','MAE','平均誤差率','順位']:['数式','重複','計算','誤差','誤差率','順位']
-  const hints=['式を追加',!dedup?'判定オフ':frame.duplicate?math(frame.duplicate)+' と重複。計算を省略':'重複なし。計算へ',all?'予測値の平均':'AとBを代入',!frame.item?'無効な式を除外':all?'絶対誤差の平均':'計算 − 正解',all?'絶対誤差率の平均':'誤差 ÷ 正解 の絶対値', '今のところ '+frame.rank+' 位']
+  const available=metrics.filter(m=>m!=='mape'||train.some(t=>t.answer!==0))
+  const cycle=(by:number)=>onMetric(available[(available.indexOf(metric)+available.length+by)%available.length])
+  const labels=all?['数式','重複','平均値',scores[metric],metric==='mape'?'MAE':'平均誤差率','順位']:['数式','重複','計算','誤差','誤差率','順位']
+  const hints=['式を追加',!dedup?'判定オフ':frame.duplicate?math(frame.duplicate)+' と重複。計算を省略':'重複なし。計算へ',all?'予測値の平均':'AとBを代入',!frame.item?'無効な式を除外':all?names[metric]:'計算 − 正解',all?labels[4]:'誤差 ÷ 正解 の絶対値', '今のところ '+frame.rank+' 位']
   return <div className="trace">
     <div className="mx-head">
       <button aria-pressed={!all} onClick={()=>toggle(false)}>個別</button>
       <button aria-pressed={all} onClick={()=>toggle(true)}>集計</button>
       <strong className="sr-only" aria-live="polite">{phase+1} / 6　{hints[phase]}</strong>
     </div>
-    {all?<div className="mx-info">訓練 {train.length}件 ・ 誤差率は正解が0の例を除外</div>:
+    {all?<div className="mx-teacher">
+        <button aria-label="前の評価方法" onClick={()=>cycle(-1)}>‹</button>
+        <select aria-label="評価方法" value={metric} onChange={e=>onMetric(e.target.value as Metric)}>
+          {metrics.map(m=><option key={m} value={m} disabled={!available.includes(m)}>{available.includes(m)?names[m]:'MAPE（正解がすべて0）'}</option>)}
+        </select>
+        <button aria-label="次の評価方法" onClick={()=>cycle(1)}>›</button>
+      </div>:
       <div className="mx-teacher">
         <button aria-label="前のデータ" disabled={train.length===1} onClick={()=>select(j=>(j+train.length-1)%train.length)}>‹</button>
         <select aria-label="データ（訓練用）" value={i} onChange={e=>select(Number(e.target.value))}>{train.map((t,j)=><option key={j} value={j}>データ {j+1}/{train.length} A={t.a} B={t.b} 正解={t.answer}</option>)}</select>
@@ -90,7 +100,9 @@ export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metri
           const error=all?f.item?.mae:diff
           const rate=all?z?.n?z.relative/z.n:undefined:valid&&r.answer!==0?Math.abs(diff/r.answer):undefined
           const num=(n?:number)=>n===undefined||!Number.isFinite(n)?'—':all?oneDecimal.format(n):n!==0&&Math.abs(n)<0.00001?n.toExponential(1):fmt(n)
-          const cells=[math(f.formula),!dedup?'—':f.duplicate?'有':'無',num(calc),num(error),rate===undefined?'—':oneDecimal.format(rate*100)+'%',f.rank]
+          const pct=(n?:number)=>n===undefined||!Number.isFinite(n)?'—':oneDecimal.format(n*100)+'%'
+          const selected=metric==='accuracy'?pct(f.item?.accuracy):metric==='mape'?pct(rate):num(f.item?.[metric])
+          const cells=[math(f.formula),!dedup?'—':f.duplicate?'有':'無',num(calc),all?selected:num(error),all&&metric==='mape'?num(error):pct(rate),f.rank]
           return <tr key={f.formula} className={f.phase>=3&&error===0?'exact':''}>
             {cells.map((value,j)=><td key={j} aria-current={formula===f.formula&&phase===j?'step':undefined}>{j<=f.phase?value:f.duplicate||f.phase===3&&!f.item?'—':''}</td>)}
           </tr>
@@ -99,7 +111,7 @@ export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metri
       </div>
       <span className="mx-thumb" aria-hidden="true" ref={thumb}/>
     </div>
-    <div className="mx-foot">暫定順位は訓練全体の{scores[metric]}</div>
+    <div className="mx-foot">暫定順位は{scores[metric]}{metric==='accuracy'?'が高い順':'が低い順'}{metric==='mape'?'（正解0を除外）':''}</div>
   </div>
 }
 export function Explorer(){
@@ -149,7 +161,7 @@ export function Explorer(){
       if(data.error){reset();say(data.error)}
       if(data.frame){display(data.frame);jump(data.step);say('')}
       if(data.end){play(false);say('観察終了。「結果へ」で全結果を表示できます。')}
-      if(data.summaries){report(data.summaries);pick(0);turn(0);show([]);send({run:0,page:0})}
+      if(data.summaries){report(data.summaries);pick(data.run);turn(0);show([]);send({run:data.run,page:0})}
       if(data.items)show(data.items)
     }
     send({rows:d.rows,options:settings,metric,simple,...watch?{step:0}:{}})
@@ -167,7 +179,7 @@ export function Explorer(){
   }
   const controls=<div className="flex flex-wrap items-center gap-3 my-2">
     <select disabled={busy} aria-label="評価指標" value={metric} onChange={e=>ranking(e.target.value as Metric,simple)}>
-      {Object.entries(scores).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+      {Object.entries(scores).map(([k,v])=><option key={k} value={k} disabled={k==='mape'&&!d.rows.some(t=>!t.test&&t.answer!==0)}>{v}</option>)}
     </select>
     <label><input type="checkbox" disabled={busy} checked={simple} onChange={e=>ranking(metric,e.target.checked)}/> 同点なら短い式を優先</label>
   </div>
@@ -186,7 +198,11 @@ export function Explorer(){
     {stage==="設定"&&<a className="keyword block my-2" href="#lab/guide">初めての方はこちら → ガイド付き実験</a>}
     {notice&&stage!=="観察"&&<p role="status" className="chapter-label my-2">{notice}</p>}
     {stage==='設定'?<>
-      <select className="w-full mt-3" aria-label="データセット" value={id} onChange={e=>choose(e.target.value)}>
+      <select className="w-full mt-3" aria-label="データセット" value={id} onChange={e=>{
+        const next=[sample,...sets].find(t=>t.id===e.target.value)
+        if(metric==='mape'&&!next?.rows.some(t=>!t.test&&t.answer!==0))score('accuracy')
+        choose(e.target.value)
+      }}>
         {[sample,...sets].map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
       </select>
       <p className="muted mt-2">訓練 {train}件　テスト {d.rows.length-train}件　<a href="#lab/data" className="keyword">データ管理</a></p>
@@ -211,12 +227,12 @@ export function Explorer(){
         </div>)}
       </details>
     </>:stage==='観察'?<>
-<section className="panel p-4 mt-3">{frame&&<Diagram frame={frame} rows={d.rows} metric={metric} dedup={settings[run].dedup}/>}</section>
+<section className="panel p-4 mt-3">{frame&&<Diagram frame={frame} rows={d.rows} metric={metric} onMetric={m=>{score(m);send({metric:m,simple,rerank:true})}} dedup={settings[run].dedup}/>}</section>
       <div className="grid grid-cols-4 my-3 gap-1">
         <button className="tag" disabled={!step||busy} onClick={()=>{play(false);send({step:step-1})}}>戻る</button>
         <button className="tag" onClick={()=>play(!playing)}>{playing?'一時停止':'再生'}</button>
         <button className="tag" disabled={busy} onClick={()=>{play(false);send({step:step+1})}}>次へ</button>
-        <button className="tag" disabled={busy} onClick={()=>{play(false);say('');view('結果');if(!summary.length)send({metric,simple})}}>結果へ</button>
+        <button className="tag" disabled={busy} onClick={()=>{play(false);say('');view('結果');report([]);send({metric,simple})}}>結果へ</button>
       </div>
       {notice&&<p role="status">{notice}</p>}
       <dialog ref={conditions} aria-label="探索条件" className="p-5">
@@ -259,7 +275,7 @@ export function Explorer(){
           <div className="rankrow muted"><span>順位・式</span><span>訓練</span><span>テスト</span><span>予測</span></div>
           {items.map(t=>{
             const pred=evaluate(ast(t.formula),{a:+x,b:+y,answer:0,test:false})
-            const value=(r:Candidate['test'])=>!r?'—':metric==='accuracy'?fmt(r.accuracy*100)+'%':fmt(r[metric])
+            const value=(r:Candidate['test'])=>!r||!Number.isFinite(r[metric])?'—':metric==='accuracy'||metric==='mape'?oneDecimal.format(r[metric]*100)+'%':fmt(r[metric])
             return <div key={t.formula} className="rankrow"><strong>{t.rank}　{math(t.formula)}</strong><span>{value(t)}</span><span>{value(t.test)}</span><span>{x&&y&&Number.isFinite(pred)?fmt(pred):'—'}</span></div>
           })}
           {active.total>20&&<div className="ds-pages"><button disabled={busy||!page} onClick={()=>pageAt(run,page-1)}>前へ</button>{page+1}/{Math.ceil(active.total/20)}<button disabled={busy||(page+1)*20>=active.total} onClick={()=>pageAt(run,page+1)}>次へ</button></div>}

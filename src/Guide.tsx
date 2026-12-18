@@ -4,7 +4,7 @@ import {Avatar} from './Mascot'
 import {Back} from './Back'
 import {Linked} from './Terms'
 import {Diagram} from './Explorer'
-import {ast,basic,evaluate,Search,inspect} from './search'
+import {ast,basic,evaluate,Search,inspect,type Metric} from './search'
 import './guide.css'
 
 export function LabHome(){
@@ -44,6 +44,7 @@ const titles=['Aが3、Bが5なら？','AIはどうやって式を選ぶ？','�
 const actions=['AIの探し方を見る','残った式を比べる','AIに例題を追加する','もう一度探索する']
 const extras=[example(6,6),example(2,3),example(4,1)]
 export function Guide(){
+  const [metric,setMetric]=useState<Metric>('accuracy')
   const [step,go]=useState(0)
   const [guess,predict]=useState('')
   const [pos,focus]=useState(0)
@@ -59,7 +60,7 @@ export function Guide(){
     <div className="flex items-center justify-between">
     <button className="keyword" onClick={()=>seek(-1)}>← ガイドに戻る</button>
     <h1>AI-001 の処理履歴</h1></div>
-    <section className="panel p-4 my-3"><Diagram frame={inspect(search.frames,index,'accuracy',false)} rows={rows}/></section>
+    <section className="panel p-4 my-3"><Diagram frame={inspect(search.frames,index,metric,false)} rows={rows} metric={metric} onMetric={setMetric}/></section>
     <div className="flex gap-2"><button className="secondary grow" disabled={!index} onClick={()=>seek(index-1)}>前の処理</button>
     <button className="primary grow" onClick={()=>seek(index+1===search.frames.length?-1:index+1)}>{index+1===search.frames.length?'ガイドに戻る':'次の処理'}</button></div>
   </div>

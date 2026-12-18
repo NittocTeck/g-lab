@@ -1,13 +1,14 @@
 import {Search,inspect,compare,estimate} from './search'
 import type {Candidate,Metric,Options} from './search'
 import type {Row} from './dataset'
+let lastStep=0
 let runs:Search[]=[]
 let sorted:Candidate[][]=[]
 let metric:Metric='accuracy',simple=false
 function cmp(a:Candidate,b:Candidate){return compare(a,b,metric,simple)}
-function rank(){
+function rank(run:number){
   sorted=runs.map(r=>r.results.slice().sort(cmp))
-  postMessage({summaries:runs.map((r,i)=>{
+  postMessage({run,summaries:runs.map((r,i)=>{
     const items=sorted[i],best=items[0]
     return {...r.stats,best,total:items.length,ties:items.filter(x=>cmp(x,best)===0).length}
   })})
@@ -22,6 +23,7 @@ self.onmessage=({data})=>{
       sorted=[]
     }
     if(data.metric){metric=data.metric;simple=data.simple}
+    if(data.rerank)data.step=lastStep
     if(data.page!==undefined){
       const list=sorted[data.run],start=data.page*20
       let rankAt=start
@@ -35,10 +37,11 @@ self.onmessage=({data})=>{
       if(!r.finished&&r.frames.length<6000&&r.stats.generated<=1000)r.advance(data.step)
       const frame=r.frames[data.step]
       if(!frame){postMessage({end:true});return}
+      lastStep=data.step
       postMessage({frame:inspect(r.frames,data.step,metric,simple),step:data.step})
     }else{
-      runs.forEach(r=>r.advance(Infinity))
-      rank()
+      runs.forEach(r=>{if(!r.finished)r.advance(Infinity)})
+      rank(data.rows?0:data.run??0)
     }
   }catch(e){postMessage({error:(e as Error).message})}
 }
