@@ -4,6 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
+    <script>
+      // Resolve the saved appearance before the first paint.
+      const root = document.documentElement
+      const systemDark = matchMedia('(prefers-color-scheme: dark)')
+      const themeKey = 'g-lab-appearance'
+      function applyAppearance(value) {
+        const mode = ['light', 'dark'].includes(value) ? value : 'system'
+        const dark = mode === 'dark' || (mode === 'system' && systemDark.matches)
+        root.dataset.appearance = mode
+        root.dataset.theme = dark ? 'dark' : 'light'
+        document.querySelector('meta[name=theme-color]').content = dark ? '#172634' : '#ffffff'
+      }
+      let initial
+      try { initial = localStorage.getItem(themeKey) } catch {}
+      applyAppearance(initial)
+      systemDark.addEventListener('change', () => applyAppearance(root.dataset.appearance))
+      window.addEventListener('appearance', event => {
+        applyAppearance(event.detail)
+        try { localStorage.setItem(themeKey, event.detail) } catch {}
+      })
+    </script>
     <meta name="description" content="G-LabはG検定に向けて、基礎知識と問題演習、AI実験を通して学べるオフライン対応の学習アプリです。" />
     <link rel="icon" type="image/svg+xml" href="./flask.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />

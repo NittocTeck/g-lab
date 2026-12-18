@@ -216,3 +216,43 @@ summary {cursor:pointer}
 .tag,.exam {background:#ddf6f0;color:#076b60;border-radius:20px;font-size:14px;padding:8px 14px}
 .exam {font-size:11px;padding:3px 8px}
 .scores button[aria-pressed=true],.tag[aria-pressed=true] {background:#00786d;color:white}
+
+.appearance {display:flex; padding:4px; background:#edf3f5; border-radius:14px; margin:12px 0 8px}
+.appearance button {flex:1; min-height:44px; font-weight:600; border-radius:10px}
+.appearance [aria-pressed=true] {color:#fff; background:#00786d}
+
+:root[data-theme=dark] {
+  color-scheme:dark;
+  background:#0e1924;
+  color:#edf5fc;
+  --brand:#61e4d0;
+  --soft:#b3c6d5;
+  --edge:#304354;
+  --shadow:0 3px 8px #0002;
+  --surface:#172634;
+  & header, & .panel, & dialog, & .scores button {background:var(--surface)}
+  & nav a:not([aria-current]):not(:hover), & .toolbar, & .metrics dt,
+  & .scores details, & .menu-arrow, & .row > svg {color:var(--soft)}
+  & .hero {background:linear-gradient(115deg,#123536,#105252 60%,#187672)}
+  & .hero h1 {color:#f2fffc}
+  & .hero-copy, & .keyword, & .save, & .text-teal-700 {color:var(--brand)}
+  & .badge, & .secondary, & .tag:not([aria-pressed=true]), & .exam,
+  & .simulation.active, & .choice.correct, & .choice:enabled:hover {background:#164742;color:#9af6e4}
+  & .badge {background:#092d31}
+  & .hero p {color:#ceeae6}
+  & .hero::before {opacity:.27}
+  & .primary {background:#007b70}
+  & .primary:hover {background:#00655d}
+  & .choice, & .scores button, & hr, & .row {border-color:var(--edge)}
+  & .choice.correct {border-color:var(--brand)}
+  & .choice.wrong {background:#492337;color:#ffbcc9;border-color:#fb829a}
+  & .simulation:not(.active), & .scores, & .appearance {background:#0f1e2a}
+  & .scores button[aria-pressed=true], & .appearance [aria-pressed=true] {background:#64e3ce;color:#072e33}
+  & .orange {background:#462f26;color:#ffb57f}
+  & .pink {background:#482838;color:#ffa2bd}
+  & .blue {background:#1c3858;color:#91caff}
+  & .green {background:#123e3c;color:#5cdac6}
+  & .picture::before {opacity:.23}
+  & .text-orange-900 {color:#ffb57f}
+}
+@media(max-width:740px) { [data-theme=dark] nav {background:var(--surface)} }

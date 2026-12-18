@@ -14,6 +14,7 @@ window.addEventListener('beforeinstallprompt', event => {
 window.addEventListener('appinstalled', () => { installEvent = undefined })
 
 export function Preferences({ unsaved }: { unsaved: boolean }) {
+  const [appearance, setAppearance] = useState(document.documentElement.dataset.appearance)
   const [canInstall, setCanInstall] = useState(Boolean(installEvent))
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -29,8 +30,21 @@ export function Preferences({ unsaved }: { unsaved: boolean }) {
   }, [])
   return <div className="reading">
     <Back />
-    <h1>設定</h1><p className="muted">G-Lab v0.2.1</p>
+    <h1>設定</h1><p className="muted">G-Lab v0.2.2</p>
     <section className="panel paper mt-6 space-y-4 leading-relaxed">
+      <fieldset>
+        <legend className="text-xl font-bold">外観</legend>
+        <div className="appearance">
+          {Object.entries({system:'自動', light:'ライト', dark:'ダーク'}).map(([mode, label]) =>
+            <button key={mode} aria-pressed={appearance === mode} onClick={() => {
+              setAppearance(mode)
+              window.dispatchEvent(new CustomEvent('appearance', {detail: mode}))
+            }}>{label}</button>
+          )}
+        </div>
+        <p className="muted">「自動」は端末の外観設定に合わせます。</p>
+      </fieldset>
+      <hr className="border-slate-200"/>
       <h2>ホーム画面に追加</h2>
       {matchMedia('(display-mode: standalone)').matches
         ? <p>アプリとして起動しています。</p>
