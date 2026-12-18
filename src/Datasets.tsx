@@ -1,11 +1,10 @@
 import {useState,useRef,useEffect,type ReactNode} from 'react'
-import {createStore,values,set,del} from 'idb-keyval'
+import {datasets,removeData,saveData} from './library'
 import {Calculator, ChevronLeft, MoreHorizontal, X, Plus} from 'lucide-react'
 import {Back} from './Back'
 import {allocation,distribution,part,validationLeaks,defaults,generate,readFile,split,check,leakage,validate,type Dataset,type Config,type Row} from './dataset'
 import './dataset.css'
 
-const store=createStore('glab-datasets','sets')
 const blank=():Dataset=>({id:crypto.randomUUID(),name:'新しいデータセット',config:{...defaults},rows:[]})
 const tips:Record<string,string>={'小数':'丸め方法を変更','ゼロ除算':'分母の範囲を変更','負数の平方根':'根号の中を0以上に','範囲外':'数値を小さく','重複':'範囲を広げる'}
 const message=(e:unknown)=>e instanceof SyntaxError?'JSON形式を確認してください':String((e as Error).message)
@@ -21,7 +20,7 @@ export function Datasets(){
   const [list,update]=useState<Dataset[]>([])
   const [draft,edit]=useState<Dataset>()
   const [error,report]=useState('')
-  function refresh(){values<Dataset>(store).then(update).catch(()=>report('保存先が利用できません'))}
+  function refresh(){datasets().then(update).catch(()=>report('保存先が利用できません'))}
   useEffect(refresh,[])
   if(draft)return <Editor key={draft.id} initial={draft} leave={()=>{edit(undefined);refresh()}}/>
   return <div className="reading datasets">
@@ -35,9 +34,9 @@ export function Datasets(){
     <h2>保存したデータ（{list.length}）</h2>
     {list.map(d=><div className="panel mt-3 p-4 flex gap-3 items-center" key={d.id}>
       <button className="grow text-left min-w-0" onClick={()=>edit(d)}><strong className="block truncate">{d.name}</strong>
-        <span className="muted">{d.rows.length}件 ・ {d.config.experiment?'実験':'通常'}</span></button>
-      <button className="tag" onClick={()=>edit({...d,id:crypto.randomUUID(),name:d.name+' のコピー'})}>複製</button>
-      <button onClick={async()=>{if(confirm(d.name+' を削除しますか？'))try{await del(d.id,store);refresh()}catch{report('削除できません')}}}>削除</button>
+        <span className="muted">v{d.version??1} ・ {d.rows.length}件 ・ {d.config.experiment?'実験':'通常'}</span></button>
+      <button className="tag" onClick={()=>edit({...d,version:undefined,id:crypto.randomUUID(),name:d.name+' のコピー'})}>複製</button>
+      <button onClick={async()=>{if(confirm(d.name+' を一覧から削除しますか？ 履歴で使用中の版は残ります。'))try{await removeData(d);refresh()}catch{report('削除できません')}}}>削除</button>
     </div>)}
   </div>
 }
@@ -129,7 +128,7 @@ function Editor({initial,leave}:{initial:Dataset;leave:()=>void}){
       if(pending&&rows.length&&!keep){show('分割');say('割合が未適用です。自動分割を適用するか、今の用途のまま保存してください。');return}
       if(!three&&valid)throw Error('検証データが残っています。分割タブで自動分割を適用してください')
       validate(c);check(rows,c.experiment)
-      await set(data.id,data,store);leave()
+      await saveData({...data,version:initial.version});leave()
     }catch(e){say(message(e))}
   }
   function download(csv:boolean){

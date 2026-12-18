@@ -16,7 +16,7 @@ function rank(run:number){
   sorted=runs.map(r=>r.results.slice().sort(cmp))
   postMessage({run,summaries:runs.map((r,i)=>{
     const items=sorted[i],best=items.find(t=>Number.isFinite(value(t)))
-    return {...r.stats,best,total:items.length,ties:best?items.filter(x=>cmp(x,best)===0).length:0}
+    return {...r.stats,top:items.slice(0,5),best,total:items.length,ties:best?items.filter(x=>cmp(x,best)===0).length:0}
   })})
 }
 self.onmessage=({data})=>{

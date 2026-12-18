@@ -408,3 +408,94 @@ test('three-way ratios persist and validation ranks are separate',async()=>{
   await p.getByText(/別の未使用データ/).waitFor()
  }finally{await p.close()}
 })
+
+test('task progress, preset copy, comparison and favorite retention',async()=>{
+ const p=await browser.newPage({viewport:{width:375,height:720}})
+ p.setDefaultTimeout(4500)
+ p.on('dialog',d=>d.accept())
+ const click=name=>p.getByRole('button',{name,exact:true}).click()
+ try{
+  await p.goto(url+'#lab/tasks/1')
+  for(const s of ['予想する','条件を確認','自分で設定する','自動設定に戻す','実験を開始する','考察する','解説を見る','理解度確認へ','候補として作れる式'])await click(s)
+  await p.getByText(/標準実験を修了/).waitFor()
+  await p.getByText('課題一覧へ').click()
+  await p.getByText(/標準実験の修了 1/).waitFor()
+  await p.goto(url+'#lab/history')
+  await p.locator('summary').first().click()
+  await click('☆ お気に入り')
+  await p.getByText('★ 解除').waitFor()
+  await p.goto(url+'#lab/tasks/1')
+  for(const s of ['アレンジ実験','予想する','条件を確認','教材原本を複製'])await click(s)
+  await p.getByText(/コピーを選択しました/).waitFor()
+  await click('実験を開始する')
+  await p.getByText('標準結果',{exact:true}).waitFor()
+  await p.goto(url+'#lab/tasks/6')
+  for(const s of ['予想する','条件を確認','実験を開始する'])await click(s)
+  await p.getByText('実験結果',{exact:true}).waitFor()
+  await p.goto(url+'#settings')
+  await p.getByLabel('保存上限').fill('1')
+  await click('上限を適用')
+  await p.getByText(/履歴 2件 ・ お気に入り 1件/).waitFor()
+  await click('お気に入り以外を一括削除')
+  await p.getByText(/履歴 1件 ・ お気に入り 1件/).waitFor()
+ }finally{await p.close()}
+})
+
+test('legacy data migration, shared versions, replay and restore after deletion',async()=>{
+ const p=await browser.newPage({viewport:{width:390,height:800}})
+ p.setDefaultTimeout(4500)
+ p.on('dialog',d=>d.accept())
+ const click=name=>p.getByRole('button',{name,exact:true}).click()
+ try{
+  const {defaults}=await import('../src/dataset.ts')
+  await p.goto(url+'#home')
+  await p.evaluate(async config=>{
+    async function put(db,store,entries){
+      await new Promise((resolve,reject)=>{
+        const req=indexedDB.open(db)
+        req.onupgradeneeded=()=>req.result.createObjectStore(store)
+        req.onsuccess=()=>{
+          const tx=req.result.transaction(store,'readwrite')
+          for(const [k,v] of entries)tx.objectStore(store).put(v,k)
+          tx.oncomplete=()=>{req.result.close();resolve()}
+          tx.onerror=reject
+        }
+      })
+    }
+    const rows=[{a:2,b:3,answer:5,test:false}]
+    const d={id:'old',name:'元の例',config,rows}
+    await put('glab-datasets','sets',[[d.id,d]])
+    await put('glab-search','history',[1,2].map(n=>{
+      const date='2025-01-0'+n+'T00:00:00Z'
+      return [date,{date,name:d.name,rows,metric:'accuracy',simple:false,summary:[],settings:[{depth:1,dfs:false,fast:false,dedup:true,advanced:false}]}]
+    }))
+  },defaults)
+  await p.goto(url+'#lab/data')
+  await p.getByText('元の例',{exact:true}).click()
+  await p.getByLabel('データセット名').fill('改訂')
+  await click('保存')
+  await p.getByText(/v2 ・/).waitFor()
+  await p.goto(url+'#lab/history')
+  await p.getByText(/データ 2版/).waitFor()
+  await p.goto(url+'#lab/data')
+  await click('削除')
+  await p.getByText('保存したデータ（0）').waitFor()
+  await p.goto(url+'#lab/history')
+  await p.getByText(/履歴 2件 .*データ 1版/).waitFor()
+  await p.locator('summary').first().click()
+  await click('削除')
+  await p.getByText(/履歴 1件 .*データ 1版/).waitFor()
+  await p.locator('summary').first().click()
+  await click('複製して復元')
+  await p.getByText(/新しいコピーを保存/).waitFor()
+  await click('再実行')
+  await p.locator('.rankrow strong').first().waitFor()
+  await click('履歴へ')
+  await p.getByText(/履歴 2件 .*データ 2版/).waitFor()
+  await click('お気に入り以外を一括削除')
+  await p.getByText(/履歴 0件 .*データ 1版/).waitFor()
+  await p.goto(url+'#lab/data')
+  await p.getByText('元の例（復元 v1）',{exact:true}).click()
+  await p.getByText('5',{exact:true}).waitFor()
+ }finally{await p.close()}
+})

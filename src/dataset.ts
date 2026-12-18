@@ -5,7 +5,7 @@ export const defaults = {
 }
 export type Config = typeof defaults & {validation?:number}
 export type Row = { a:number; b:number; answer:number; test:boolean; validation?:boolean }
-export type Dataset = {id:string; name:string; rows:Row[]; config:Config}
+export type Dataset = {version?:number;id:string; name:string; rows:Row[]; config:Config}
 export const key = (r:Row)=> r.a+','+r.b
 export function leakage(rows:Row[]) {
   const training = new Set(rows.filter(r=>!r.test&&!r.validation).map(key))

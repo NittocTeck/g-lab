@@ -1,3 +1,4 @@
+import {History} from './History'
 import { Linked } from "./Terms"
 import { useEffect, useState } from 'react'
 import { Back } from './Back'
@@ -30,7 +31,7 @@ export function Preferences({ unsaved }: { unsaved: boolean }) {
   }, [])
   return <div className="reading">
     <Back />
-    <h1>設定</h1><p className="muted">G-Lab v0.8.0</p>
+    <h1>設定</h1><p className="muted">G-Lab v0.9.0</p>
     <section className="panel paper mt-6 space-y-4 leading-relaxed">
       <fieldset>
         <legend className="text-xl font-bold">外観</legend>
@@ -60,6 +61,7 @@ export function Preferences({ unsaved }: { unsaved: boolean }) {
       <p>{ready ? '準備完了。通信がなくても教材、演習、実験、用語集を利用できます。' :
         'まだ準備が完了していません。HTTPSまたはlocalhostで本番ビルドを開いてください。'}</p>
       <hr className="border-slate-200"/>
+      <History settings/><hr className="border-slate-200"/>
       <h2>学習記録の保存先</h2>
       <p>{unsaved ? '保存先を利用できません。' : <Linked>この端末のブラウザ内（IndexedDB）に保存します。ほかの端末との同期はありません。サイトデータを消去すると記録も削除されます。</Linked>}</p>
     </section>

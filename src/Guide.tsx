@@ -16,6 +16,8 @@ export function LabHome(){
       <p>数字のクイズを解いて、AIと答えを比べよう。<br/>最後は君が先生になって、例題を1つ追加するよ。</p>
       <a className="primary" href="#lab/guide">ガイド付き実験を始める <ArrowRight size={18}/></a>
     </section>
+    <details className="panel p-3 mb-2"><summary>AI-001 の仕組み</summary><p>四則演算で候補の式を作り、重複を確認し、訓練用の入力を代入します。正解との誤差を集計し、成績順に並べます。探索範囲にない式は発見できません。</p><a className="keyword" href="#learn/1">人工知能とは何か</a></details>
+    <div className="flex gap-2 mb-4"><a className="primary grow" href="#lab/tasks">実験課題</a><a className="secondary grow" href="#lab/history">実験履歴</a></div>
     <h3>自分で試す</h3>
     <div className="panel">
       {([['search','自由実験','AI-001の探索条件を自分で決める',SlidersHorizontal],
