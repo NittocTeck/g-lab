@@ -109,11 +109,8 @@ export function Lab() {
   const sum = 2 * weight + 1
   const active = sum >= threshold
   return <div className="reading">
-    <Back />
-    <h1>AI実験室</h1>
-    <div><a href="#lab/search" className="primary mt-4">AI-001 法則発見<ArrowRight size={18}/></a></div>
-    <a href="#lab/data" className="primary mt-4">データセット管理<ArrowRight size={18}/></a>
-    <p className="intro"><Linked>実験 01　単純パーセプトロン</Linked></p>
+    <Back href="#lab">AI実験室</Back>
+    <h1>単純パーセプトロン</h1>
     <section className="panel paper">
       <h2>どこで判定が変わる？</h2>
       <p className="mt-3 leading-relaxed"><Linked>入力を 2 と 1 に固定します。最初の入力の重みを調整して、合計がしきい値以上になると出力が 1 になることを確かめましょう。</Linked></p>

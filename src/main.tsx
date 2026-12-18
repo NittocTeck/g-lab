@@ -1,3 +1,4 @@
+import {Guide, LabHome} from './Guide'
 import {Explorer} from './Explorer'
 import {Datasets} from './Datasets'
 import { Glossary, TermProvider } from './Terms'
@@ -58,7 +59,7 @@ function App() {
           ? <Quiz key={route} chapter={id === 'all' ? undefined : chapter}
               answer={(index, correct, question) => record({ chapter: index, correct, question })} />
           : <Practice />
-      case 'lab': return id === 'search' ? <Explorer /> : id === 'data' ? <Datasets /> : <Lab />
+      case 'lab': return id === 'search' ? <Explorer /> : id === 'data' ? <Datasets /> : id === 'guide' ? <Guide /> : id === 'neuron' ? <Lab /> : <LabHome />
       case 'terms': return <Glossary />
       case 'records': return <Records progress={data} />
       case 'settings': return <Preferences unsaved={unsaved} />

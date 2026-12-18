@@ -1,0 +1,41 @@
+.labhome,.guide {max-width:610px}
+.start-guide {padding:clamp(18px,4vw,30px);margin:14px 0 24px;background:linear-gradient(115deg,#dcf8f3,#bcf1eb)}
+[data-theme=dark] .start-guide {background:linear-gradient(115deg,#123536,#105252)}
+.guide-label,.coach {display:flex;align-items:center;gap:9px}
+.guide-label {font-size:14px;font-weight:700;color:var(--brand)}
+.start-guide h2 {margin:12px 0 8px;font-size:clamp(19px,4vw,25px)}
+.start-guide p {line-height:1.7;margin-bottom:18px;font-size:15px}
+.labhome h3 {margin-bottom:10px}
+.labhome .row+.row {border-top:1px solid var(--edge)}
+.guide-label svg:not(.lucide),.coach svg {width:42px;background:#ffdf95;border-radius:50%;overflow:hidden}
+.guide ol,.guide-options,.guide-next {display:flex;gap:6px;margin:14px 0}
+.guide li {flex:1;text-align:center;color:var(--soft);font-size:13px;border-top:5px solid var(--edge);padding-top:4px}
+.guide li.done {border-color:var(--brand)}
+.guide li[aria-current] {color:var(--brand);font-weight:bold}
+.guide .panel {padding:clamp(14px,3vw,24px);overflow-wrap:anywhere}
+.guide h1 {font-size:clamp(19px,4vw,25px)}
+.coach {margin:12px 0;font-size:15px;line-height:1.6}
+.coach svg {width:36px}
+.guide table {width:100%;text-align:center;font-variant-numeric:tabular-nums}
+.guide th {color:var(--soft);font-size:13px}
+.guide td,.guide th {padding:7px 2px;border-bottom:1px solid var(--edge)}
+.guide .accent,.probe,.lesson-note {background:#11aa9114;color:var(--brand);font-weight:bold}
+.probe,.lesson-note {border-radius:12px;padding:12px;margin:14px 0;font-size:15px}
+.lesson-note {color:inherit;font-weight:400}
+.probe {display:flex;justify-content:space-between;align-items:center;gap:4px}
+.probe b {font-size:19px}
+.guide-options button,.extra button,.guide input {border:1px solid var(--edge);border-radius:10px;min-height:46px;flex:1;font-weight:600}
+.guide button[aria-pressed=true] {color:white;background:#007869}
+.guide input {width:100%;font-size:16px;padding:8px;font-weight:400}
+.extra {display:grid;gap:12px;margin-top:24px}
+.guide-next {position:sticky;bottom:0;background:inherit;padding-bottom:env(safe-area-inset-bottom)}
+.guide-next .primary {flex:1}
+.guide-next a,.guide-next button {padding:12px;gap:6px}
+.guide-next button:disabled {opacity:.55;cursor:default}
+@media(max-width:740px){
+ body:has(.guide) header {display:none}
+ main.shell:has(.guide) {padding:calc(12px + env(safe-area-inset-top)) 0 20px}
+ .guide-next {background:#f6f9fa;padding-top:6px}
+ [data-theme=dark] .guide-next {background:#0e1924}
+ .start-guide .primary {width:100%}
+}

@@ -134,6 +134,7 @@ export function Explorer(){
       {stage!=='設定'&&<button className="tag" onClick={reset}>{busy?'停止':'設定へ'}</button>}
     </div>
     <h1>AI-001　法則発見</h1>
+    {stage==="設定"&&<a className="keyword block my-2" href="#lab/guide">初めての方はこちら → ガイド付き実験</a>}
     {notice&&<p role="status" className="chapter-label my-2">{notice}</p>}
     {stage==='設定'?<>
       <select className="w-full mt-3" aria-label="データセット" value={id} onChange={e=>choose(e.target.value)}>
