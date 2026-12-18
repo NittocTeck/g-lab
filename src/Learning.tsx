@@ -111,6 +111,7 @@ export function Lab() {
   return <div className="reading">
     <Back />
     <h1>AI実験室</h1>
+    <div><a href="#lab/search" className="primary mt-4">AI-001 法則発見<ArrowRight size={18}/></a></div>
     <a href="#lab/data" className="primary mt-4">データセット管理<ArrowRight size={18}/></a>
     <p className="intro"><Linked>実験 01　単純パーセプトロン</Linked></p>
     <section className="panel paper">

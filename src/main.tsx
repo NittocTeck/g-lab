@@ -1,3 +1,4 @@
+import {Explorer} from './Explorer'
 import {Datasets} from './Datasets'
 import { Glossary, TermProvider } from './Terms'
 import { StrictMode, useEffect, useState } from 'react'
@@ -57,7 +58,7 @@ function App() {
           ? <Quiz key={route} chapter={id === 'all' ? undefined : chapter}
               answer={(index, correct, question) => record({ chapter: index, correct, question })} />
           : <Practice />
-      case 'lab': return id === 'data' ? <Datasets /> : <Lab />
+      case 'lab': return id === 'search' ? <Explorer /> : id === 'data' ? <Datasets /> : <Lab />
       case 'terms': return <Glossary />
       case 'records': return <Records progress={data} />
       case 'settings': return <Preferences unsaved={unsaved} />
