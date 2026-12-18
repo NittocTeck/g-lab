@@ -8,7 +8,7 @@ import './explorer.css'
 type Summary=Stats & {total:number;ties:number;best?:Candidate}
 type Ranking=Candidate & {rank:number}
 const scores={accuracy:'正答率',mae:'MAE',mse:'MSE'}
-const aggregateFormat=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:1})
+const oneDecimal=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:1})
 const fmt=(n:number)=>n.toLocaleString('ja-JP',{maximumFractionDigits:5})
 const math=(s:string)=>s.replaceAll('*','×').replaceAll('/','÷')
 const sample={id:'demo',name:'例題・足し算',rows:[1,2,3,4,5].map(a=>({a,b:a,answer:a+a,test:false})).concat([{a:3,b:5,answer:8,test:true}])}
@@ -51,9 +51,9 @@ export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metri
     </div>
     {all?<div className="mx-info">訓練 {train.length}件 ・ 誤差率は正解が0の例を除外</div>:
       <div className="mx-teacher">
-        <button aria-label="前の教師データ" disabled={train.length===1} onClick={()=>select(j=>(j+train.length-1)%train.length)}>‹</button>
-        <select aria-label="教師データ（訓練用）" value={i} onChange={e=>select(Number(e.target.value))}>{train.map((t,j)=><option key={j} value={j}>教師データ {j+1}/{train.length} A={t.a} B={t.b} 正解={t.answer}</option>)}</select>
-        <button aria-label="次の教師データ" disabled={train.length===1} onClick={()=>select(j=>(j+1)%train.length)}>›</button>
+        <button aria-label="前のデータ" disabled={train.length===1} onClick={()=>select(j=>(j+train.length-1)%train.length)}>‹</button>
+        <select aria-label="データ（訓練用）" value={i} onChange={e=>select(Number(e.target.value))}>{train.map((t,j)=><option key={j} value={j}>データ {j+1}/{train.length} A={t.a} B={t.b} 正解={t.answer}</option>)}</select>
+        <button aria-label="次のデータ" disabled={train.length===1} onClick={()=>select(j=>(j+1)%train.length)}>›</button>
       </div>}
     <div className="mx-scroll" ref={viewport}>
       <table aria-label="探索マトリックス">
@@ -66,8 +66,8 @@ export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metri
           const calc=all?z?.mean:v
           const error=all?f.item?.mae:diff
           const rate=all?z?.n?z.relative/z.n:undefined:valid&&r.answer!==0?Math.abs(diff/r.answer):undefined
-          const num=(n?:number)=>n===undefined||!Number.isFinite(n)?'—':all?aggregateFormat.format(n):n!==0&&Math.abs(n)<0.00001?n.toExponential(1):fmt(n)
-          const cells=[math(f.formula),!dedup?'—':f.duplicate?'有':'無',num(calc),num(error),rate===undefined?'—':num(rate*100)+'%',f.rank]
+          const num=(n?:number)=>n===undefined||!Number.isFinite(n)?'—':all?oneDecimal.format(n):n!==0&&Math.abs(n)<0.00001?n.toExponential(1):fmt(n)
+          const cells=[math(f.formula),!dedup?'—':f.duplicate?'有':'無',num(calc),num(error),rate===undefined?'—':oneDecimal.format(rate*100)+'%',f.rank]
           return <tr key={f.formula} className={f.phase>=3&&error===0?'exact':''}>
             {cells.map((value,j)=><td key={j} aria-current={formula===f.formula&&phase===j?'step':undefined}>{j<=f.phase?value:f.duplicate||f.phase===3&&!f.item?'—':''}</td>)}
           </tr>

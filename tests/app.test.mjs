@@ -194,9 +194,9 @@ test('AI-001 offline steps, results and comparison',async()=>{
  }
  assert.equal(await p.locator('.mx-head strong').evaluate(e=>e.offsetWidth),1)
  assert.deepEqual(await cells(),['A+A','無','2','0','0%','1'])
- const teacher=p.getByLabel('教師データ（訓練用）')
+ const teacher=p.getByLabel('データ（訓練用）')
  assert.equal(await teacher.locator('option').count(),5)
- assert.equal(await teacher.locator('option:checked').textContent(),'教師データ 1/5 A=1 B=1 正解=2')
+ assert.equal(await teacher.locator('option:checked').textContent(),'データ 1/5 A=1 B=1 正解=2')
  await teacher.selectOption('1')
  await click('集計')
  assert.deepEqual(await cells(),['A+A','無','6','0','0%','1'])
@@ -209,10 +209,10 @@ test('AI-001 offline steps, results and comparison',async()=>{
  await click('個別')
  assert.equal((await cells())[2],'4')
  await click('再生')
- await click('次の教師データ')
+ await click('次のデータ')
  assert.equal(await teacher.inputValue(),'2')
  await p.locator('.trace tbody tr').nth(1).waitFor()
- await click('前の教師データ')
+ await click('前のデータ')
  assert.equal(await teacher.inputValue(),'1')
  await click('一時停止')
 
@@ -261,4 +261,17 @@ test('guide compares hypotheses and retries with diverse data', async()=>{
  await click('もう一度探索する')
  await p.getByText(/3式 → 1式/).waitFor()
  await p.close()
+})
+
+test('individual percentage rounds to one decimal place',async()=>{
+ const p=await browser.newPage({viewport:{width:375,height:720}})
+ try{
+  p.setDefaultTimeout(5000)
+  await p.goto(url+'#lab/search')
+  await p.getByText('ステップ観察').click()
+  await p.getByLabel('データ（訓練用）').selectOption('2')
+  const next=p.getByRole('button',{name:'次へ',exact:true})
+  for(let i=0;i<40;i++)await next.click()
+  await p.getByRole('cell',{name:'83.3%',exact:true}).waitFor()
+ }finally{await p.close()}
 })
