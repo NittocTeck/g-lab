@@ -324,3 +324,27 @@ test('switch aggregate metrics, rerank completed rows and keep playing',async()=
   await p.getByText(/採点方法.*MAPE/).waitFor()
  }finally{await p.close()}
 })
+
+test('matrix header lessons pause playback and show worked examples',async()=>{
+ const p=await browser.newPage({viewport:{width:375,height:720},colorScheme:'dark'})
+ try{
+  p.setDefaultTimeout(5000)
+  await p.goto(url+'#lab/search')
+  const click=name=>p.getByRole('button',{name,exact:true}).click()
+  await click('ステップ観察')
+  await click('再生')
+  await click('誤差率')
+  const dialog=p.getByRole('dialog')
+  await dialog.getByText(/50%/).waitFor()
+  await click('閉じる')
+  await p.getByRole('button',{name:'再生',exact:true}).waitFor()
+  await click('集計')
+  for(const [m,title,expected] of [['accuracy','正答率','33.3%'],['mae','MAE','＝ 1'],['mse','MSE','1.7'],['mape','MAPE','20%']]){
+   await p.getByLabel('評価方法',{exact:true}).selectOption(m)
+   await click(title)
+   await dialog.locator('strong').filter({hasText:expected}).waitFor()
+   assert.ok(await dialog.evaluate(d=>d.scrollWidth===d.clientWidth))
+   await click('閉じる')
+  }
+ }finally{await p.close()}
+})

@@ -1,3 +1,4 @@
+import {ColumnHelp} from './ColumnHelp'
 import {useLayoutEffect,useEffect,useRef,useState} from 'react'
 import {values,createStore,set} from 'idb-keyval'
 import {Back} from './Back'
@@ -33,7 +34,7 @@ function Config({o,change}:{o:Options;change:(o:Options)=>void}){
     <label><input type="checkbox" checked={o.dedup} onChange={e=>change({...o,dedup:e.target.checked})}/> 重複判定</label>
   </div>
 }
-export function Diagram({frame,rows,metric,onMetric,dedup=true}:{metric:Metric;onMetric:(m:Metric)=>void;dedup?:boolean;frame:Frame;rows:Dataset['rows']}){
+export function Diagram({frame,rows,metric,onMetric,pause,dedup=true}:{pause?:()=>void;metric:Metric;onMetric:(m:Metric)=>void;dedup?:boolean;frame:Frame;rows:Dataset['rows']}){
   const [all,toggle]=useState(false)
   const [i,select]=useState(0)
   const train=rows.filter(r=>!r.test),r=train[i]
@@ -69,7 +70,8 @@ export function Diagram({frame,rows,metric,onMetric,dedup=true}:{metric:Metric;o
   const cycle=(by:number)=>onMetric(available[(available.indexOf(metric)+available.length+by)%available.length])
   const labels=all?['数式','重複','平均値',scores[metric],metric==='mape'?'MAE':'平均誤差率','順位']:['数式','重複','計算','誤差','誤差率','順位']
   const hints=['式を追加',!dedup?'判定オフ':frame.duplicate?math(frame.duplicate)+' と重複。計算を省略':'重複なし。計算へ',all?'予測値の平均':'AとBを代入',!frame.item?'無効な式を除外':all?names[metric]:'計算 − 正解',all?labels[4]:'誤差 ÷ 正解 の絶対値', '今のところ '+frame.rank+' 位']
-  return <div className="trace">
+  const [help,setHelp]=useState<string>()
+  return <><div className="trace">
     <div className="mx-head">
       <button aria-pressed={!all} onClick={()=>toggle(false)}>個別</button>
       <button aria-pressed={all} onClick={()=>toggle(true)}>集計</button>
@@ -90,7 +92,7 @@ export function Diagram({frame,rows,metric,onMetric,dedup=true}:{metric:Metric;o
     <div className="mx-window">
       <div className="mx-scroll" ref={viewport} onScroll={indicateScroll}>
       <table aria-label="探索マトリックス">
-        <thead><tr>{labels.map((label,j)=><th scope="col" key={j} aria-current={phase===j?'step':undefined}>{label}</th>)}</tr></thead>
+        <thead><tr>{labels.map((label,j)=><th scope="col" key={j} aria-current={phase===j?'step':undefined}><button aria-haspopup="dialog" onClick={()=>{pause?.();setHelp(label)}}>{label}</button></th>)}</tr></thead>
         <tbody>{frame.matrix?.map(f=>{
           const v=f.phase>=2?evaluate(ast(f.formula),r):NaN
           const diff=v-r.answer
@@ -113,6 +115,8 @@ export function Diagram({frame,rows,metric,onMetric,dedup=true}:{metric:Metric;o
     </div>
     <div className="mx-foot">暫定順位は{scores[metric]}{metric==='accuracy'?'が高い順':'が低い順'}{metric==='mape'?'（正解0を除外）':''}</div>
   </div>
+  {help&&<ColumnHelp label={help} frame={frame} names={names} close={()=>setHelp(undefined)}/>}
+  </>
 }
 export function Explorer(){
   const [sets,list]=useState<Dataset[]>([])
@@ -227,7 +231,7 @@ export function Explorer(){
         </div>)}
       </details>
     </>:stage==='観察'?<>
-<section className="panel p-4 mt-3">{frame&&<Diagram frame={frame} rows={d.rows} metric={metric} onMetric={m=>{score(m);send({metric:m,simple,rerank:true})}} dedup={settings[run].dedup}/>}</section>
+<section className="panel p-4 mt-3">{frame&&<Diagram pause={()=>play(false)} frame={frame} rows={d.rows} metric={metric} onMetric={m=>{score(m);send({metric:m,simple,rerank:true})}} dedup={settings[run].dedup}/>}</section>
       <div className="grid grid-cols-4 my-3 gap-1">
         <button className="tag" disabled={!step||busy} onClick={()=>{play(false);send({step:step-1})}}>戻る</button>
         <button className="tag" onClick={()=>play(!playing)}>{playing?'一時停止':'再生'}</button>
