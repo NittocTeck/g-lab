@@ -1,3 +1,4 @@
+import {ValueHelp,type Selection} from './ValueHelp'
 import {ColumnHelp} from './ColumnHelp'
 import {useLayoutEffect,useEffect,useRef,useState} from 'react'
 import {values,createStore,set} from 'idb-keyval'
@@ -70,6 +71,7 @@ export function Diagram({frame,rows,metric,onMetric,pause,dedup=true}:{pause?:()
   const cycle=(by:number)=>onMetric(available[(available.indexOf(metric)+available.length+by)%available.length])
   const labels=all?['数式','重複','平均値',scores[metric],metric==='mape'?'MAE':'平均誤差率','順位']:['数式','重複','計算','誤差','誤差率','順位']
   const hints=['式を追加',!dedup?'判定オフ':frame.duplicate?math(frame.duplicate)+' と重複。計算を省略':'重複なし。計算へ',all?'予測値の平均':'AとBを代入',!frame.item?'無効な式を除外':all?names[metric]:'計算 − 正解',all?labels[4]:'誤差 ÷ 正解 の絶対値', '今のところ '+frame.rank+' 位']
+  const [selection,selectValue]=useState<Selection>()
   const [help,setHelp]=useState<string>()
   return <><div className="trace">
     <div className="mx-head">
@@ -106,7 +108,17 @@ export function Diagram({frame,rows,metric,onMetric,pause,dedup=true}:{pause?:()
           const selected=metric==='accuracy'?pct(f.item?.accuracy):metric==='mape'?pct(rate):num(f.item?.[metric])
           const cells=[math(f.formula),!dedup?'—':f.duplicate?'有':'無',num(calc),all?selected:num(error),all&&metric==='mape'?num(error):pct(rate),f.rank]
           return <tr key={f.formula} className={f.phase>=3&&error===0?'exact':''}>
-            {cells.map((value,j)=><td key={j} aria-current={formula===f.formula&&phase===j?'step':undefined}>{j<=f.phase?value:f.duplicate||f.phase===3&&!f.item?'—':''}</td>)}
+            {cells.map((value,j)=>{
+              const content=j<=f.phase?value:f.duplicate||f.phase===3&&!f.item?'—':''
+              const clickable=j>=2&&j<=4&&content&&content!=='—'
+              return <td key={j} aria-current={formula===f.formula&&phase===j?'step':undefined}>
+                {clickable?<button className="mx-value" aria-haspopup="dialog" onClick={()=>{
+                  pause?.()
+                  const kind=all?(j===2?'mean':j===3?metric:metric==='mape'?'mae':'mape'):(j===2?'prediction':j===3?'error':'rate')
+                  selectValue({formula:f.formula,kind,index:all?undefined:i,display:String(content)})
+                }}>{content}</button>:content}
+              </td>
+            })}
           </tr>
         })}</tbody>
       </table>
@@ -115,6 +127,7 @@ export function Diagram({frame,rows,metric,onMetric,pause,dedup=true}:{pause?:()
     </div>
     <div className="mx-foot">暫定順位は{scores[metric]}{metric==='accuracy'?'が高い順':'が低い順'}{metric==='mape'?'（正解0を除外）':''}</div>
   </div>
+  {selection&&<ValueHelp selection={selection} train={train} close={()=>selectValue(undefined)}/>}
   {help&&<ColumnHelp label={help} frame={frame} names={names} close={()=>setHelp(undefined)}/>}
   </>
 }

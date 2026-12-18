@@ -30,7 +30,7 @@ export function Preferences({ unsaved }: { unsaved: boolean }) {
   }, [])
   return <div className="reading">
     <Back />
-    <h1>設定</h1><p className="muted">G-Lab v0.7.1</p>
+    <h1>設定</h1><p className="muted">G-Lab v0.7.2</p>
     <section className="panel paper mt-6 space-y-4 leading-relaxed">
       <fieldset>
         <legend className="text-xl font-bold">外観</legend>

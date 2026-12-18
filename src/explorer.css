@@ -66,3 +66,11 @@ main.shell:has(.watching) {padding:0}
 .column-help .help-rule {background:#14998218;color:var(--brand);padding:10px;border-radius:10px;font-weight:700}
 .column-help table {width:100%;text-align:center;font-variant-numeric:tabular-nums}
 .column-help td,.column-help th {padding:4px;border-bottom:1px solid var(--edge)}
+.mx-value {display:block;width:100%;padding:5px 0;margin:-5px 0;color:inherit;font:inherit;text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px}
+.value-rows {overflow:auto;max-height:46dvh;overscroll-behavior:contain}
+.value-rows table {table-layout:fixed;font-size:13px}
+.value-rows th {position:sticky;top:0;background:var(--surface,white)}
+.value-rows th:first-child {width:36%}
+.value-rows th:last-child {width:30%}
+.value-rows td,.value-rows th {padding:5px 1px}
+.value-rows small {font-size:11px}

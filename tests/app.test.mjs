@@ -348,3 +348,30 @@ test('matrix header lessons pause playback and show worked examples',async()=>{
   }
  }finally{await p.close()}
 })
+
+test('tap an earlier candidate to inspect its training rows and exact metric',async()=>{
+ const p=await browser.newPage({viewport:{width:375,height:720},colorScheme:'dark'})
+ try{
+  p.setDefaultTimeout(5000)
+  await p.goto(url+'#lab/search')
+  const click=name=>p.getByRole('button',{name,exact:true}).click()
+  await click('ステップ観察')
+  for(let i=0;i<35;i++)await click('次へ')
+  const row=p.locator('.trace tbody tr').nth(4)
+  const dialog=p.getByRole('dialog')
+  await row.locator('td').nth(4).locator('button').click()
+  await dialog.getByText(/A×A.*誤差率 50%/).waitFor()
+  await click('閉じる')
+  await click('集計')
+  for(const [m,expected] of [['accuracy','1 ÷ 5 × 100 → 20%'],['mae','27 ÷ 5 → 5.4'],['mse','299 ÷ 5 → 59.8'],['mape','350% ÷ 5 → 70%']]){
+   await p.getByLabel('評価方法',{exact:true}).selectOption(m)
+   await click('再生')
+   await row.locator('td').nth(3).locator('button').click()
+   await dialog.getByText(expected,{exact:true}).waitFor()
+   assert.equal(await dialog.locator('tbody tr').count(),5)
+   assert.match(await dialog.locator('h2').textContent(),/A×A/)
+   assert.ok(await dialog.evaluate(d=>d.scrollWidth===d.clientWidth))
+   await click('閉じる')
+  }
+ }finally{await p.close()}
+})
