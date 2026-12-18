@@ -2,7 +2,7 @@ import {useState,useRef,useEffect,type ReactNode} from 'react'
 import {createStore,values,set,del} from 'idb-keyval'
 import {Calculator, ChevronLeft, MoreHorizontal, X, Plus} from 'lucide-react'
 import {Back} from './Back'
-import {defaults,generate,readFile,split,check,leakage,validate,type Dataset,type Config,type Row} from './dataset'
+import {allocation,distribution,part,validationLeaks,defaults,generate,readFile,split,check,leakage,validate,type Dataset,type Config,type Row} from './dataset'
 import './dataset.css'
 
 const store=createStore('glab-datasets','sets')
@@ -45,7 +45,7 @@ type Result=ReturnType<typeof generate>
 function Editor({initial,leave}:{initial:Dataset;leave:()=>void}){
   const [name,title]=useState(initial.name)
   const [rows,replace]=useState(initial.rows)
-  const [c,configure]=useState(initial.config)
+  const [c,configure]=useState<Config>(initial.config)
   const [tab,show]=useState('データ')
   const [filter,select]=useState('全件')
   const [page,turn]=useState(0)
@@ -60,6 +60,7 @@ function Editor({initial,leave}:{initial:Dataset;leave:()=>void}){
   const file=useRef<HTMLInputElement>(null)
   const [cursor,move]=useState(0)
   const [meta,remember]=useState<Config>(initial.config)
+  const [pending,setPending]=useState(false)
   const dirty=rows!==initial.rows||name!==initial.name||c!==initial.config
   useEffect(()=>()=>worker.current?.terminate(),[])
   useEffect(()=>{
@@ -67,7 +68,10 @@ function Editor({initial,leave}:{initial:Dataset;leave:()=>void}){
     window.addEventListener('beforeunload',guard)
     return ()=>window.removeEventListener('beforeunload',guard)
   },[dirty])
-  function patch(values:Partial<Config>){configure({...c,...values})}
+  function patch(values:Partial<Config>){
+    if('train' in values||'validation' in values)setPending(true)
+    configure({...c,...values})
+  }
   function numeric(k:keyof Config,label:string){
     const v=Number(c[k])
     return <label>{label}<input type="number" value={Number.isNaN(v)?'':v} onChange={e=>patch({[k]:e.target.valueAsNumber})}/></label>
@@ -77,11 +81,32 @@ function Editor({initial,leave}:{initial:Dataset;leave:()=>void}){
   }
   const test=rows.filter(r=>r.test).length
   const leaks=leakage(rows)
-  const filtered=rows.map((r,i)=>({r,i})).filter(({r})=>filter==='全件'||r.test===(filter==='テスト'))
+  const valid=rows.filter(r=>r.validation).length
+  const three=c.validation!==undefined
+  const roles={train:'訓練',validation:'検証',test:'テスト'}
+  const counts=allocation(tab==='生成'||!rows.length?c.count:rows.length,c)
+  const v=c.validation??0
+  const ratios=<div className="ds-ratios">
+    <div className="flex gap-2">{['2分割','3分割'].map((label,i)=><button key={label} className="tag grow" aria-pressed={three===!!i} onClick={()=>{if(three!==!!i)patch(i?{train:60,validation:20}:{train:80,validation:undefined})}}>{label}</button>)}</div>
+    {[c.train,v,100-c.train-v].map((pct,i)=>i===1&&!three?null:<label key={i}>
+      <span>{['訓練','検証','テスト'][i]} {pct}%</span>
+      <input aria-label={['訓練','検証','テスト'][i]+'の割合'} type="range" min={0} max={100} value={pct} onChange={e=>{
+        const x=+e.target.value
+        if(i===1)patch({validation:x,train:Math.min(c.train,100-x)})
+        else{
+          const validation=three?Math.min(v,100-x):undefined
+          patch({validation,train:i===0?x:100-x-(validation??0)})
+        }
+      }}/>
+      <span>{Number.isFinite(counts[i])?counts[i]:'—'}件</span>
+    </label>)}
+    <p className="muted">合計100% ・ {tab==='生成'||!rows.length?'生成予定数での目安':'適用後の件数'}{!counts[0]?'（訓練0件では探索不可）':''}</p>
+  </div>
+  const filtered=rows.map((r,i)=>({r,i})).filter(({r})=>filter==='全件'||roles[part(r)]===filter)
   const last=Math.max(0,Math.ceil(filtered.length/50)-1), current=Math.min(last,page)
   const data={name:name.trim(),id:initial.id,config:c,rows}
   function accept(next:Row[]){
-    replace(next);turn(0);select('全件');show('データ');open('');say('変更を反映しました。保存で確定します。')
+    setPending(false);replace(next);turn(0);select('全件');show('データ');open('');say('変更を反映しました。保存で確定します。')
   }
   function stop(){worker.current?.terminate();worker.current=null;count(undefined)}
   function run(){
@@ -98,15 +123,17 @@ function Editor({initial,leave}:{initial:Dataset;leave:()=>void}){
       else{preview(data.result);open('生成結果')}
     }
   }
-  async function save(){
+  async function save(keep=false){
     try{
       if(!data.name)throw Error('名前を入力してください')
+      if(pending&&rows.length&&!keep){show('分割');say('割合が未適用です。自動分割を適用するか、今の用途のまま保存してください。');return}
+      if(!three&&valid)throw Error('検証データが残っています。分割タブで自動分割を適用してください')
       validate(c);check(rows,c.experiment)
       await set(data.id,data,store);leave()
     }catch(e){say(message(e))}
   }
   function download(csv:boolean){
-    const text=csv?['A,B,answer,split',...rows.map(r=>[r.a,r.b,r.answer,r.test?'test':'train'].join(','))].join('\r\n'):JSON.stringify(data)
+    const text=csv?['A,B,answer,split',...rows.map(r=>[r.a,r.b,r.answer,part(r)].join(','))].join('\r\n'):JSON.stringify(data)
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob([text],{type:csv?'text/csv':'application/json'}))
     a.download=name+(csv?'.csv':'.json');a.click()
@@ -119,7 +146,7 @@ function Editor({initial,leave}:{initial:Dataset;leave:()=>void}){
       <button aria-label="一覧へ" onClick={()=>{if(!dirty||confirm('未保存の変更を破棄しますか？'))leave()}}><ChevronLeft/></button>
       <input aria-label="データセット名" className="font-bold min-w-0 grow" value={name} onChange={e=>title(e.target.value)}/>
       <button aria-label="入出力" onClick={()=>open('ファイル')}><MoreHorizontal/></button>
-      <button className="tag" onClick={save}>保存</button>
+      <button className="tag" onClick={()=>save()}>保存</button>
     </div>
     <div className="appearance">{['データ','生成','分割'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{show(t);say('')}}>{t}</button>)}</div>
     {!modal&&notice&&<p role="status">{notice}</p>}
@@ -128,16 +155,17 @@ function Editor({initial,leave}:{initial:Dataset;leave:()=>void}){
       {tab==='データ'&&<>
         <div className="flex items-center justify-between">
           <select aria-label="表示対象" value={filter} onChange={e=>{select(e.target.value);turn(0)}}>
-            {['全件','訓練','テスト'].map((v,i)=><option key={v} value={v}>{v}（{[rows.length,rows.length-test,test][i]}）</option>)}
+            {['全件','訓練',...(three||valid?['検証']:[]),'テスト'].map((v,i)=><option key={v} value={v}>{v}（{[rows.length,rows.length-test-valid,...(three||valid?[valid]:[]),test][i]}）</option>)}
           </select>
           <button className="keyword" onClick={()=>open('ファイル')}>入出力</button>
           <button className="tag" onClick={()=>{choose(-1);say('');open('例題を追加')}}>＋ 追加</button>
         </div>
         {!rows.length&&<p className="my-8 text-center muted">「＋ 追加」で1件ずつ入力<br/>「生成」で数式からまとめて作成</p>}
+        {!!validationLeaks(rows)&&<p>他の用途と重複する検証例が{validationLeaks(rows)}件あります</p>}
         {leaks>0&&<p>訓練と重複するテスト例が{leaks}件あります</p>}
         <div className="ds-line muted"><span>A</span><span>B</span><span>正解</span><span>用途</span></div>
         {filtered.slice(current*50,current*50+50).map(({r,i})=><button className="ds-line" key={i} onClick={()=>{choose(i);say('');open('例題を編集')}}>
-          <span>{r.a}</span><span>{r.b}</span><span>{r.answer}</span><span className={r.test?'':'chapter-label'}>{r.test?'テスト':'訓練'}</span>
+          <span>{r.a}</span><span>{r.b}</span><span>{r.answer}</span><span className={r.test?'':'chapter-label'}>{roles[part(r)]}</span>
         </button>)}
         {last>0&&<div className="ds-pages"><button disabled={!current} onClick={()=>turn(current-1)}>前へ</button>{current+1}/{last+1}<button disabled={current===last} onClick={()=>turn(current+1)}>次へ</button></div>}
       </>}
@@ -152,27 +180,30 @@ function Editor({initial,leave}:{initial:Dataset;leave:()=>void}){
           {options('pattern','生成方法',['ランダム','連番','同一値','全組み合わせ'])}
           {options('rounding','小数の処理',['除外','四捨五入','切り上げ','切り捨て'])}
         </div>
+        <details><summary>{three?'3分割':'2分割'} ・ 訓練 {c.train}% {three?'検証 '+v+'% ':''}テスト {100-c.train-v}%　変更</summary>{ratios}</details>
         <details><summary>ノイズ・ずれ幅（{c.noise}%）</summary>
-          <p className="muted">訓練・テストの両方に指定確率で整数を加算します。</p>
+          <p className="muted">全データに指定確率で整数を加算します。</p>
           <div className="ds-grid">{numeric('noise','確率 %')}{numeric('min','最小')}{numeric('max','最大')}</div>
         </details>
         <button className="primary w-full mt-3" onClick={run}>生成して確認</button>
       </>}
       {tab==='分割'&&<>
         <div className="appearance">{['通常','実験'].map((t,i)=><button key={t} aria-pressed={c.experiment===!!i} onClick={()=>patch({experiment:!!i})}>{t}</button>)}</div>
-        <p className="muted">現在の訓練 {rows.length-test}件 ／ テスト {test}件</p>
-        <p className="my-3">訓練と重複するテスト例　{leaks}件（{test?Math.round(leaks/test*100):0}%）</p>
-        <label className="slider">訓練 {c.train}% ・ テスト {100-c.train}%<input type="range" value={c.train} onChange={e=>patch({train:+e.target.value})}/></label>
+        {!!rows.length&&<p className="muted">現在　{distribution(rows,three)}</p>}
+        {!!test&&<p className="my-3">訓練と重複するテスト例　{leaks}件（{test?Math.round(leaks/test*100):0}%）</p>}
+        {ratios}
+        <p className="muted">訓練で学習、検証で式を選び、テストで最終確認。{!!rows.length&&"割合変更後は「自動分割を適用」を押してください。"}</p>
         {c.experiment&&<><label className="slider">訓練例で置き換える割合 {c.overlap}%<input type="range" value={c.overlap} onChange={e=>patch({overlap:+e.target.value})}/></label>
           <p className="muted">テスト例の一部が上書きされます。比較には一覧で複製してから使ってね。</p></>}
         {numeric('seed','乱数シード')}
-        <button className="primary w-full my-3" onClick={()=>{try{accept(split(rows,c))}catch(e){say(message(e))}}}>自動分割を適用</button>
+        {!rows.length?<button className="primary w-full my-3" onClick={()=>show('生成')}>この割合で生成へ</button>:<button className="primary w-full my-3" onClick={()=>{try{accept(split(rows,c))}catch(e){say(message(e))}}}>自動分割を適用</button>}
+        {pending&&!!rows.length&&(three||!valid)&&<button className="keyword mb-2" onClick={()=>save(true)}>今の用途のまま保存</button>}
         <p className="muted">手動で調整するには「データ」で行をタップし、用途を変更します。通常モードでは同じ入力を登録できません。</p>
       </>}
     </fieldset>
     {modal&&<Sheet title={modal} close={close}>
       {modal==='ファイル'?<>
-        <p className="muted">CSVの先頭行は A,B,answer,split 。用途は train / test。JSONは設定も含みます。読み込みは編集中の内容を置き換えます。</p>
+        <p className="muted">CSVの先頭行は A,B,answer,split 。用途は train / validation / test。JSONは設定も含みます。読み込みは編集中の内容を置き換えます。</p>
         <input type="file" hidden ref={file} accept=".csv,.json" onChange={async e=>{
           const f=e.target.files?.[0];e.target.value=''
           if(!f)return
@@ -197,6 +228,7 @@ function Editor({initial,leave}:{initial:Dataset;leave:()=>void}){
         }}>{k}</button>)}</div><button className="primary w-full" onClick={close}>完了</button>
       </>:modal==='生成結果'&&result?<>
         <h3>{result.rows.length} / {meta.count} 件　{result.rows.length<meta.count?'件数不足':'生成完了'}</h3>
+        <p>{distribution(result.rows,three)}</p>
         <p>試行 {result.attempts}回 ・ 除外 {result.attempts-result.rows.length}件</p>
         {result.rows.length<meta.count&&<p className="chapter-label">{result.attempts===meta.count*100?'試行上限です':'候補を使い切りました'}。範囲を広げるか件数を減らそう。</p>}
         {Object.entries(result.reasons).map(([reason,n])=><p key={reason}>{reason} {n}件 → {tips[reason]}</p>)}
@@ -208,12 +240,12 @@ function Editor({initial,leave}:{initial:Dataset;leave:()=>void}){
       </>:<form onSubmit={e=>{
         e.preventDefault()
         const f=new FormData(e.currentTarget)
-        const r={a:Number(f.get('a')),b:Number(f.get('b')),answer:Number(f.get('answer')),test:f.get('part')==='test'}
+        const r={a:Number(f.get('a')),b:Number(f.get('b')),answer:Number(f.get('answer')),test:f.get('part')==='test',validation:f.get('part')==='validation'}
         const next=rows.slice();next[index<0?next.length:index]=r
         try{check(next,c.experiment);replace(next);close()}catch(e){say(message(e))}
       }}>
         <div className="ds-grid">{(['a','b','answer'] as const).map((k,i)=><label key={k}>{['A','B','正解'][i]}<input required name={k} type="number" defaultValue={row?.[k]}/></label>)}
-          <label>用途<select name="part" defaultValue={(row?.test??(filter==='テスト'))?'test':'train'}><option value="train">訓練</option><option value="test">テスト</option></select></label>
+          <label>用途<select name="part" defaultValue={row?part(row):filter==='テスト'?'test':filter==='検証'?'validation':'train'}><option value="train">訓練</option>{(three||valid>0)&&<option value="validation">検証</option>}<option value="test">テスト</option></select></label>
         </div>
         <button className="primary">反映</button>
         {row&&<button type="button" className="ml-6" onClick={()=>{replace(rows.filter((_,i)=>i!==index));close()}}>行を削除</button>}

@@ -17,3 +17,10 @@ main.shell:has(.editor) {padding:0}
 .ds-pages {position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-around;background:var(--surface,#fff);color:var(--brand)}
 .datasets [role=status] {font-size:14px;color:var(--brand);padding-bottom:6px}
 @media(max-width:740px){.ds-sheet{margin:auto 0 0;width:100%;border-radius:22px 22px 0 0}}
+.ds-ratios {margin:10px 0;font-weight:400}
+.ds-ratios [aria-pressed=true] {background:var(--brand);color:var(--surface,white)}
+.datasets .ds-ratios label {display:grid;grid-template-columns:78px 1fr 58px;align-items:center;min-height:40px}
+.ds-ratios input {width:100%;min-width:0;accent-color:var(--brand)}
+.ds-ratios label span:last-child {text-align:right}
+.editor>div:first-child button {flex-shrink:0;white-space:nowrap}
+.editor .ds-ratios .tag[aria-pressed=true] {background:var(--brand);color:var(--surface,white);font-weight:bold}

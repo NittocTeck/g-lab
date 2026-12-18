@@ -1,16 +1,22 @@
-import {Search,inspect,compare,estimate} from './search'
+import {Search,inspect,estimate} from './search'
 import type {Candidate,Metric,Options} from './search'
 import type {Row} from './dataset'
 let lastStep=0
 let runs:Search[]=[]
 let sorted:Candidate[][]=[]
 let metric:Metric='accuracy',simple=false
-function cmp(a:Candidate,b:Candidate){return compare(a,b,metric,simple)}
+let basis:'train'|'validation'|'test'='train'
+function value(a:Candidate){return (basis==='train'?a:a[basis])?.[metric]}
+function cmp(a:Candidate,b:Candidate){
+  const x=value(a),y=value(b)
+  if(!Number.isFinite(x)||!Number.isFinite(y))return Number(Number.isFinite(y))-Number(Number.isFinite(x))
+  return (metric==='accuracy'?y!-x!:x!-y!)||(simple?a.formula.length-b.formula.length:0)
+}
 function rank(run:number){
   sorted=runs.map(r=>r.results.slice().sort(cmp))
   postMessage({run,summaries:runs.map((r,i)=>{
-    const items=sorted[i],best=items[0]
-    return {...r.stats,best,total:items.length,ties:items.filter(x=>cmp(x,best)===0).length}
+    const items=sorted[i],best=items.find(t=>Number.isFinite(value(t)))
+    return {...r.stats,best,total:items.length,ties:best?items.filter(x=>cmp(x,best)===0).length:0}
   })})
 }
 self.onmessage=({data})=>{
@@ -22,6 +28,7 @@ self.onmessage=({data})=>{
       runs=options.map(o=>new Search(rows,o))
       sorted=[]
     }
+    if(data.basis)basis=data.basis
     if(data.metric){metric=data.metric;simple=data.simple}
     if(data.rerank)data.step=lastStep
     if(data.page!==undefined){
@@ -30,7 +37,7 @@ self.onmessage=({data})=>{
       while(rankAt>0&&!cmp(list[rankAt],list[rankAt-1]))rankAt--
       postMessage({items:list.slice(start,start+20).map((item,i)=>{
         if(i&&cmp(item,list[start+i-1]))rankAt=start+i
-        return {...item,rank:rankAt+1}
+        return {...item,rank:Number.isFinite(value(item))?rankAt+1:'—'}
       })})
     }else if(data.step!==undefined){
       const r=runs[data.run??0]

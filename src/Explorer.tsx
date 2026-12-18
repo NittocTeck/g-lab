@@ -3,7 +3,7 @@ import {ColumnHelp} from './ColumnHelp'
 import {useLayoutEffect,useEffect,useRef,useState} from 'react'
 import {values,createStore,set} from 'idb-keyval'
 import {Back} from './Back'
-import {leakage,type Dataset} from './dataset'
+import {validationLeaks,distribution,leakage,type Dataset} from './dataset'
 import {ast,basic,estimate,evaluate,type Candidate,type Frame,type Metric,type Options,type Stats} from './search'
 import './explorer.css'
 
@@ -15,9 +15,9 @@ const metrics=Object.keys(scores) as Metric[]
 const oneDecimal=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:1})
 const fmt=(n:number)=>n.toLocaleString('ja-JP',{maximumFractionDigits:5})
 const math=(s:string)=>s.replaceAll('*','×').replaceAll('/','÷')
-const sample={id:'demo',name:'例題・足し算',rows:[1,2,3,4,5].map(a=>({a,b:a,answer:a+a,test:false})).concat([{a:3,b:5,answer:8,test:true}])}
+const sample:Pick<Dataset,"name"|"id"|"rows">={id:'demo',name:'例題・足し算',rows:[1,2,3,4,5].map(a=>({a,b:a,answer:a+a,test:false})).concat([{a:3,b:5,answer:8,test:true}])}
 const archive=createStore('glab-search','history')
-type RecordData={name:string;date:string;settings:Options[];summary:Summary[];metric:Metric;simple:boolean;rows:Dataset['rows']}
+type RecordData={basis?:string;name:string;date:string;settings:Options[];summary:Summary[];metric:Metric;simple:boolean;rows:Dataset['rows']}
 function describe(o:Options){
   return [o.depth+'回',o.dfs?'深さ優先':'幅優先',o.fast?'高速':'全探索',o.dedup?'重複除外':'除外なし'].join(' · ')
 }
@@ -38,7 +38,7 @@ function Config({o,change}:{o:Options;change:(o:Options)=>void}){
 export function Diagram({frame,rows,metric,onMetric,pause,dedup=true}:{pause?:()=>void;metric:Metric;onMetric:(m:Metric)=>void;dedup?:boolean;frame:Frame;rows:Dataset['rows']}){
   const [all,toggle]=useState(false)
   const [i,select]=useState(0)
-  const train=rows.filter(r=>!r.test),r=train[i]
+  const train=rows.filter(r=>!r.test&&!r.validation),r=train[i]
   const viewport=useRef<HTMLDivElement>(null)
   const thumb=useRef<HTMLSpanElement>(null)
   const followed=useRef<number|null>(null)
@@ -150,7 +150,10 @@ export function Explorer(){
   const d=sets.find(t=>t.id===id)??sample
   const settings=mode===0?[a]:mode===1?[a,b]:Array.from({length:a.depth},(_,i)=>({...a,depth:i+1}))
   const {total,calls,blocked}=estimate(settings,d.rows.length)
-  const train=d.rows.filter(r=>!r.test).length
+  const train=d.rows.filter(r=>!r.test&&!r.validation).length
+  const [basis,order]=useState('train')
+  const validation=d.rows.some(r=>r.validation)
+  const testing=d.rows.some(r=>r.test)
   const active=summary[run]
   useEffect(()=>{
     values<Dataset>(createStore('glab-datasets','sets')).then(list).catch(()=>say('例題のみ利用できます'))
@@ -158,6 +161,7 @@ export function Explorer(){
     return ()=>worker.current?.terminate()
   },[])
   function reset(){
+    order('train')
     worker.current?.terminate();worker.current=null;wait(false);view('設定');say('');play(false);display(undefined);report([]);show([]);jump(0);turn(0);pick(0)
   }
   function send(payload:object){
@@ -181,7 +185,7 @@ export function Explorer(){
       if(data.summaries){report(data.summaries);pick(data.run);turn(0);show([]);send({run:data.run,page:0})}
       if(data.items)show(data.items)
     }
-    send({rows:d.rows,options:settings,metric,simple,...watch?{step:0}:{}})
+    send({basis:"train",rows:d.rows,options:settings,metric,simple,...watch?{step:0}:{}})
   }
   useEffect(()=>{
     if(playing&&!busy){
@@ -196,13 +200,13 @@ export function Explorer(){
   }
   const controls=<div className="flex flex-wrap items-center gap-3 my-2">
     <select disabled={busy} aria-label="評価指標" value={metric} onChange={e=>ranking(e.target.value as Metric,simple)}>
-      {Object.entries(scores).map(([k,v])=><option key={k} value={k} disabled={k==='mape'&&!d.rows.some(t=>!t.test&&t.answer!==0)}>{v}</option>)}
+      {Object.entries(scores).map(([k,v])=><option key={k} value={k} disabled={k==='mape'&&!d.rows.some(t=>!t.test&&!t.validation&&t.answer!==0)}>{v}</option>)}
     </select>
     <label><input type="checkbox" disabled={busy} checked={simple} onChange={e=>ranking(metric,e.target.checked)}/> 同点なら短い式を優先</label>
   </div>
   async function save(){
     const date=new Date().toISOString()
-    const entry={date,settings,summary,metric,simple,rows:d.rows,name:d.name}
+    const entry={basis,date,settings,summary,metric,simple,rows:d.rows,name:d.name}
     try{await set(date,entry,archive);load([...history,entry]);say('実験の概要を保存しました')}catch{say('保存先の空き容量を確認してください')}
   }
   return <div className={stage==="観察"?"reading explorer watching":"reading explorer"}>
@@ -217,12 +221,13 @@ export function Explorer(){
     {stage==='設定'?<>
       <select className="w-full mt-3" aria-label="データセット" value={id} onChange={e=>{
         const next=[sample,...sets].find(t=>t.id===e.target.value)
-        if(metric==='mape'&&!next?.rows.some(t=>!t.test&&t.answer!==0))score('accuracy')
+        if(metric==='mape'&&!next?.rows.some(t=>!t.test&&!t.validation&&t.answer!==0))score('accuracy')
         choose(e.target.value)
       }}>
         {[sample,...sets].map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
       </select>
-      <p className="muted mt-2">訓練 {train}件　テスト {d.rows.length-train}件　<a href="#lab/data" className="keyword">データ管理</a></p>
+      <p className="muted mt-2">{distribution(d.rows,validation)}　<a href="#lab/data" className="keyword">データ管理</a></p>
+      {!!validationLeaks(d.rows)&&<p>注意：検証のうち{validationLeaks(d.rows)}件が他の用途と重複</p>}
       {!!leakage(d.rows)&&<p>注意：テストのうち{leakage(d.rows)}件が訓練と重複</p>}
       <div className="appearance">{['単体','比較','一括'].map((m,i)=><button key={m} aria-pressed={mode===i} onClick={()=>select(i)}>{m}</button>)}</div>
       <div className="panel p-4">
@@ -239,7 +244,7 @@ export function Explorer(){
       </div>
       <details className="mt-4"><summary>保存した実験（{history.length}）</summary>
         {history.slice().reverse().map(h=><div key={h.date} className="panel p-3 mt-2">
-          <strong>{h.name} ・ {scores[h.metric]}</strong> {new Date(h.date).toLocaleString('ja-JP')}
+          <strong>{h.name} ・ {scores[h.metric]} ・ {h.basis==='test'?'テスト':h.basis==='validation'?'検証':'訓練'}順</strong> {new Date(h.date).toLocaleString('ja-JP')}
           {h.summary.map((r,i)=><p key={i}>{describe(h.settings[i])} → {math(r.best?.formula??'—')} ／ {r.calls}計算 ／ {fmt(r.ms)}ms</p>)}
         </div>)}
       </details>
@@ -263,37 +268,40 @@ export function Explorer(){
       {busy&&<p role="status">計算中…</p>}
       {!!summary.length&&<>
         <button className="primary w-full my-2" disabled={busy} onClick={()=>{say('');display(undefined);view('観察');send({step:0});window.scrollTo(0,0)}}>実際の処理を1ステップずつ見る</button>
-        <p className="muted">式の生成 → 計算 → 採点 → 順位更新</p>
+        <div className="appearance">{[['train','訓練'],['validation','検証'],['test','テスト']].map(([k,label])=>
+          (k==='train'||(k==='validation'?validation:testing))&&<button key={k} disabled={busy} aria-pressed={basis===k} onClick={()=>{order(k);send({basis:k,metric,simple})}}>{label}順</button>)}</div>
+        <p className="muted">{distribution(d.rows,validation)}</p>
+        {basis==='test'&&<p className="chapter-label">テスト結果で式を選ぶと、最終評価には別の未使用データが必要です。</p>}
         {summary.length>1&&<select aria-label="実験条件" className="w-full" disabled={busy} value={run} onChange={e=>pageAt(+e.target.value,0)}>{settings.map((o,i)=><option key={i} value={i}>{i+1}. {describe(o)}</option>)}</select>}
-        <h2 className="mt-3">{active.ties>1?'同率1位が'+active.ties+'式':active.best?'1位　'+math(active.best.formula):'有効な式なし'}</h2>
+        <h2 className="mt-3">{active.ties>1?'同率1位が'+active.ties+'式':active.best?'1位　'+math(active.best.formula):'評価可能な式なし'}</h2>
         {active.ties>1&&<p>同じ順位でも「予測」はどう違うかな？</p>}
         <details className="my-2"><summary>採点方法・処理統計・保存（{scores[metric]}）</summary>
         {controls}
         {summary.length>1&&<p className="muted">上段は計算回数、下段は処理時間。各条件を押すと順位表が切り替わります。</p>}
         {summary.map((r,i)=><button key={i} className="panel run" aria-pressed={run===i} disabled={busy} onClick={()=>pageAt(i,0)}>
           <span>{i+1}. {describe(settings[i])}</span>
-          <strong>{math(r.best?.formula??'有効な式なし')}　{r.ties}式首位　{fmt(r.ms)} ms</strong>
+          <strong>{math(r.best?.formula??'評価可能な式なし')}　{r.ties}式首位　{fmt(r.ms)} ms</strong>
           <span>生成 {r.generated} ／ 重複 {r.duplicates} ／ 評価 {r.total+r.invalid}（無効 {r.invalid}）</span>
           {summary.length>1&&<><progress aria-label="計算回数" value={r.calls} max={Math.max(1,...summary.map(s=>s.calls))}/>
           <progress aria-label="処理時間" value={r.ms} max={Math.max(.01,...summary.map(s=>s.ms))}/></>}
           <span>{fmt(r.calls)}計算 ・ 評価削減 {fmt(100*r.duplicates/r.generated)}% {r.early?'・途中終了':''}</span>
         </button>)}
-        <p className="muted">計算回数は訓練とテストの合計。時間は端末や実行ごとに変わります。</p>
+        <p className="muted">計算回数は全用途の合計。時間は端末や実行ごとに変わります。</p>
         <button className="keyword my-3" disabled={busy} onClick={save}>実験の概要を保存</button>
         </details>
         {active?.early&&<p>高速モードで未探索の候補があります。</p>}
-        {active?.best&&active.best.accuracy<1&&<p>完全一致なし。最良候補を表示します。</p>}
+        {basis==="train"&&active?.best&&active.best.accuracy<1&&<p>完全一致なし。最良候補を表示します。</p>}
 
         <div className="flex gap-3 my-3">
           <label>予測 A<input type="number" value={x} onChange={e=>setX(e.target.value)}/></label>
           <label>予測 B<input type="number" value={y} onChange={e=>setY(e.target.value)}/></label>
         </div>
-        <div className="panel p-3">
-          <div className="rankrow muted"><span>順位・式</span><span>訓練</span><span>テスト</span><span>予測</span></div>
+        <div className={validation?"panel p-2 three-results":"panel p-3"}>
+          <div className="rankrow muted"><span>順位・式</span><span>訓練</span>{validation&&<span>検証</span>}<span>テスト</span><span>予測</span></div>
           {items.map(t=>{
             const pred=evaluate(ast(t.formula),{a:+x,b:+y,answer:0,test:false})
             const value=(r:Candidate['test'])=>!r||!Number.isFinite(r[metric])?'—':metric==='accuracy'||metric==='mape'?oneDecimal.format(r[metric]*100)+'%':fmt(r[metric])
-            return <div key={t.formula} className="rankrow"><strong>{t.rank}　{math(t.formula)}</strong><span>{value(t)}</span><span>{value(t.test)}</span><span>{x&&y&&Number.isFinite(pred)?fmt(pred):'—'}</span></div>
+            return <div key={t.formula} className="rankrow"><strong>{t.rank}　{math(t.formula)}</strong><span>{value(t)}</span>{validation&&<span>{value(t.validation)}</span>}<span>{value(t.test)}</span><span>{x&&y&&Number.isFinite(pred)?fmt(pred):'—'}</span></div>
           })}
           {active.total>20&&<div className="ds-pages"><button disabled={busy||!page} onClick={()=>pageAt(run,page-1)}>前へ</button>{page+1}/{Math.ceil(active.total/20)}<button disabled={busy||(page+1)*20>=active.total} onClick={()=>pageAt(run,page+1)}>次へ</button></div>}
         </div>

@@ -3,12 +3,12 @@ export const defaults = {
   pattern:'ランダム', rounding:'除外', noise:0, min:-3, max:3,
   train:80, experiment:false, overlap:0
 }
-export type Config = typeof defaults
-export type Row = { a:number; b:number; answer:number; test:boolean }
+export type Config = typeof defaults & {validation?:number}
+export type Row = { a:number; b:number; answer:number; test:boolean; validation?:boolean }
 export type Dataset = {id:string; name:string; rows:Row[]; config:Config}
 export const key = (r:Row)=> r.a+','+r.b
 export function leakage(rows:Row[]) {
-  const training = new Set(rows.filter(r=>!r.test).map(key))
+  const training = new Set(rows.filter(r=>!r.test&&!r.validation).map(key))
   return rows.filter(r=>r.test && training.has(key(r))).length
 }
 export function check(rows:Row[], experiment:boolean) {
@@ -16,14 +16,16 @@ export function check(rows:Row[], experiment:boolean) {
   const seen=new Set<string>()
   for(const r of rows){
     if(!r || ![r.a,r.b,r.answer].every(Number.isSafeInteger)||typeof r.test!=='boolean') throw Error('A・B・正解には安全な整数が必要です')
+    if(r.validation!==undefined&&(typeof r.validation!=='boolean'||(r.validation&&r.test)))throw Error('用途を確認してください')
     if(!experiment && seen.has(key(r))) throw Error('入力が重複しています。分割タブで実験モードを選べます')
     seen.add(key(r))
   }
 }
 export function validate(c:Config){
-  for(const k of Object.keys(defaults) as (keyof Config)[]){
+  for(const k of Object.keys(defaults) as (keyof typeof defaults)[]){
     if(typeof c[k]!==typeof defaults[k] || (typeof c[k]==='number'&&!Number.isSafeInteger(c[k]))) throw Error('設定値を確認してください。数値は整数です')
   }
+  if(c.validation!==undefined&&(!Number.isInteger(c.validation)||c.validation<0||c.validation+c.train>100))throw Error('訓練・検証の割合を確認してください')
   if(c.count<1||c.count>10000||c.low>c.high||c.from>c.to||c.min>c.max||
     [c.low,c.high,c.from,c.to,c.min,c.max].some(v=>Math.abs(v)>1000000)||
     [c.noise,c.train,c.overlap].some(v=>v<0||v>100) || c.seed<0||c.seed>4294967295)
@@ -83,6 +85,23 @@ function random(seed:number){
     return seed/4294967296
   }
 }
+export function allocation(size:number,c:Config){
+  const v=c.validation??0
+  const weights=[c.train,v,100-c.train-v]
+  const counts=weights.map(w=>Math.floor(size*w/100))
+  const order=[0,1,2].sort((a,b)=>(size*weights[b])%100-(size*weights[a])%100)
+  for(const i of order.slice(0,size-counts.reduce((a,b)=>a+b,0)))counts[i]++
+  return counts
+}
+export const part=(r:Row)=>r.test?'test':r.validation?'validation':'train'
+export function distribution(rows:Row[],three:boolean){
+  const test=rows.filter(r=>r.test).length,valid=rows.filter(r=>r.validation).length
+  return '訓練 '+(rows.length-test-valid)+'件'+(three||valid?' ／ 検証 '+valid+'件':'')+' ／ テスト '+test+'件'
+}
+export function validationLeaks(rows:Row[]){
+  const other=new Set(rows.filter(r=>!r.validation).map(key))
+  return rows.filter(r=>r.validation&&other.has(key(r))).length
+}
 export function split(rows:Row[],c:Config){
   validate(c)
   check(rows,c.experiment)
@@ -92,12 +111,13 @@ export function split(rows:Row[],c:Config){
     const j=Math.floor(rng()*(i+1))
     ;[ids[i],ids[j]]=[ids[j],ids[i]]
   }
-  const n=Math.round(rows.length*c.train/100)
-  const output=rows.map(r=>({...r,test:true}))
-  for(const i of ids.slice(0,n)) output[i].test=false
+  const [n,v,t]=allocation(rows.length,c)
+  const output:Row[]=rows.map(r=>({...r,test:true,validation:false}))
+  for(const i of ids.slice(0,n))output[i].test=false
+  for(const i of ids.slice(n,n+v))output[i]={...rows[i],test:false,validation:true}
   if(c.experiment && c.overlap && n){
-    const copies=Math.round((rows.length-n)*c.overlap/100)
-    for(let i=0;i<copies;i++) output[ids[n+i]]={...rows[ids[i%n]],test:true}
+    const copies=Math.round(t*c.overlap/100)
+    for(let i=0;i<copies;i++)output[ids[n+v+i]]={...rows[ids[i%n]],test:true,validation:false}
   }
   return output
 }
@@ -152,9 +172,14 @@ export function readFile(text:string,csv:boolean,base:Dataset):Dataset{
   if(!/^a,b,answer(,split)?$/i.test(lines.shift()??''))throw Error('先頭行は A,B,answer,split にしてください')
   const rows=lines.map((line,i)=>{
     const [a,b,y,part='train',...extra]=line.split(',').map(v=>v.trim())
-    if(extra.length||![a,b,y].every(v=>/^-?\d+$/.test(v))||!['train','test'].includes(part))throw Error((i+2)+'行目を確認してください')
-    return {a:+a,b:+b,answer:+y,test:part==='test'}
+    if(extra.length||![a,b,y].every(v=>/^-?\d+$/.test(v))||!['train','validation','test'].includes(part))throw Error((i+2)+'行目を確認してください')
+    return {a:+a,b:+b,answer:+y,test:part==='test',validation:part==='validation'}
   })
   check(rows,base.config.experiment)
-  return {...base,rows}
+  const config={...base.config}
+  if(rows.some(r=>r.validation)){
+    config.train=Math.round(100*rows.filter(r=>!r.validation&&!r.test).length/rows.length)
+    config.validation=Math.min(100-config.train,Math.round(100*rows.filter(r=>r.validation).length/rows.length))
+  }else delete config.validation
+  return {...base,config,rows}
 }

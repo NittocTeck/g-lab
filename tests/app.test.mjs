@@ -375,3 +375,36 @@ test('tap an earlier candidate to inspect its training rows and exact metric',as
   }
  }finally{await p.close()}
 })
+
+test('three-way ratios persist and validation ranks are separate',async()=>{
+ const p=await browser.newPage({viewport:{width:375,height:740}})
+ try{
+  p.setDefaultTimeout(5000)
+  const click=name=>p.getByRole('button',{name,exact:true}).click()
+  await p.goto(url+'#lab/data')
+  await click('新規作成')
+  await p.getByLabel('データセット名').fill('分割チェック')
+  await click('生成')
+  await p.locator('summary').filter({hasText:'2分割'}).click()
+  await click('3分割')
+  await p.getByLabel('訓練の割合').press('ArrowLeft')
+  await p.getByLabel('検証の割合').press('ArrowRight')
+  await click('生成して確認')
+  await p.getByText('訓練 59件 ／ 検証 21件 ／ テスト 20件',{exact:true}).waitFor()
+  await click('この100件を反映')
+  await p.getByLabel('表示対象').selectOption('検証')
+  assert.equal(await p.locator('button.ds-line').count(),21)
+  await click('保存')
+  await p.getByText('分割チェック',{exact:true}).waitFor()
+  await p.goto(url+'#lab/search')
+  await p.getByLabel('データセット',{exact:true}).selectOption({label:'分割チェック'})
+  await click('ステップ観察')
+  await p.getByLabel('データ（訓練用）').waitFor()
+  assert.equal(await p.getByLabel('データ（訓練用）').locator('option').count(),59)
+  await click('結果へ')
+  await click('検証順')
+  await p.locator('.three-results .rankrow strong').first().waitFor()
+  await click('テスト順')
+  await p.getByText(/別の未使用データ/).waitFor()
+ }finally{await p.close()}
+})

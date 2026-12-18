@@ -74,3 +74,4 @@ main.shell:has(.watching) {padding:0}
 .value-rows th:last-child {width:30%}
 .value-rows td,.value-rows th {padding:5px 1px}
 .value-rows small {font-size:11px}
+.three-results .rankrow {grid-template-columns:1.6fr repeat(3,1fr) .8fr;font-size:12px}

@@ -3,7 +3,7 @@ export type Options={depth:number; advanced:boolean; dfs:boolean; fast:boolean; 
 export const basic:Options={depth:2,advanced:false,dfs:false,fast:false,dedup:true}
 export type Metric='accuracy'|'mae'|'mse'|'mape'
 export type Score=Record<Metric,number>
-export type Candidate=Score & {formula:string;test:Score|null}
+export type Candidate=Score & {formula:string;validation:Score|null;test:Score|null}
 export type Stats={generated:number;duplicates:number;invalid:number;calls:number;ms:number;early:boolean}
 export const size=(depth:number)=>16*(8**depth-1)/7
 export function estimate(settings:Options[],count:number){
@@ -82,11 +82,11 @@ export class Search {
   finished=false
   iterator:Generator<Frame>
   constructor(rows:Row[],o:Options){
-    if(estimate([o],rows.length).blocked||!rows.some(r=>!r.test))throw Error('訓練データまたは負荷を確認してください')
+    if(estimate([o],rows.length).blocked||!rows.some(r=>!r.test&&!r.validation))throw Error('訓練データまたは負荷を確認してください')
     this.iterator=this.steps(rows,o)
   }
   private *steps(rows:Row[],o:Options):Generator<Frame>{
-    const train=rows.filter(r=>!r.test),test=rows.filter(r=>r.test)
+    const train=rows.filter(r=>!r.test&&!r.validation),validation=rows.filter(r=>r.validation),test=rows.filter(r=>r.test)
     const seen=new Map<string,string>()
     for(const formula of formulas(o)){
       this.stats.generated++
@@ -110,7 +110,7 @@ export class Search {
         yield {formula,phase:3}
         continue
       }
-      const item={formula,...values,test:score(tree,test,this.stats)}
+      const item={formula,...values,validation:score(tree,validation,this.stats),test:score(tree,test,this.stats)}
       yield {formula,phase:3,item,summary}
       yield {formula,phase:4,item,summary}
       this.results.push(item)
