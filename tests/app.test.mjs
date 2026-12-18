@@ -194,7 +194,10 @@ test('AI-001 offline steps, results and comparison',async()=>{
  }
  await p.getByText(/今のところ 1 位/).waitFor()
  assert.deepEqual(await cells(),['A+A','無','2','0','0%','1'])
- await p.getByLabel('訓練例').selectOption('1')
+ const teacher=p.getByLabel('教師データ（訓練用）')
+ assert.equal(await teacher.locator('option').count(),5)
+ assert.equal(await teacher.locator('option:checked').textContent(),'教師データ 1/5　A=1　B=1　正解=2')
+ await teacher.selectOption('1')
  await click('集計')
  assert.deepEqual(await cells(),['A+A','無','6','0','0%','1'])
  assert.deepEqual(await box(),initial)
