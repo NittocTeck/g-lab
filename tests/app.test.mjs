@@ -189,10 +189,10 @@ test('AI-001 offline steps, results and comparison',async()=>{
  assert.deepEqual(await cells(),['A+A','','','','',''])
  for(let i=1;i<=5;i++){
    await click('次へ')
-   await p.locator('.trace strong').filter({hasText:i+1+' / 6'}).waitFor()
+   await p.locator('.trace th[aria-current]').filter({hasText:['数式','重複','計算','誤差','誤差率','順位'][i]}).waitFor()
    assert.deepEqual(await box(),initial)
  }
- await p.getByText(/今のところ 1 位/).waitFor()
+ assert.equal(await p.locator('.mx-head strong').evaluate(e=>e.offsetWidth),1)
  assert.deepEqual(await cells(),['A+A','無','2','0','0%','1'])
  const teacher=p.getByLabel('教師データ（訓練用）')
  assert.equal(await teacher.locator('option').count(),5)

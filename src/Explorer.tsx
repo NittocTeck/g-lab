@@ -46,13 +46,13 @@ export function Diagram({frame,rows,metric="accuracy",dedup=true}:{metric?:Metri
     <div className="mx-head">
       <button aria-pressed={!all} onClick={()=>toggle(false)}>個別</button>
       <button aria-pressed={all} onClick={()=>toggle(true)}>集計</button>
-      <strong aria-live="polite">{phase+1} / 6　{hints[phase]}</strong>
+      <strong className="sr-only" aria-live="polite">{phase+1} / 6　{hints[phase]}</strong>
     </div>
     {all?<div className="mx-info">訓練 {train.length}件 ・ 誤差率は正解が0の例を除外</div>:
       <select aria-label="教師データ（訓練用）" value={i} onChange={e=>select(Number(e.target.value))}>{train.map((t,j)=><option key={j} value={j}>教師データ {j+1}/{train.length}　A={t.a}　B={t.b}　正解={t.answer}</option>)}</select>}
     <div className="mx-scroll" ref={viewport}>
       <table aria-label="探索マトリックス">
-        <thead><tr>{labels.map((label,j)=><th key={j} aria-current={phase===j?'step':undefined}>{label}</th>)}</tr></thead>
+        <thead><tr>{labels.map((label,j)=><th scope="col" key={j} aria-current={phase===j?'step':undefined}>{label}</th>)}</tr></thead>
         <tbody>{frame.matrix?.map(f=>{
           const v=f.phase>=2?evaluate(ast(f.formula),r):NaN
           const diff=v-r.answer

@@ -21,14 +21,15 @@
 .trace {display:grid;grid-template-rows:42px 36px minmax(0,1fr) 24px;gap:5px;height:clamp(275px,46svh,430px);margin-inline:-9px;line-height:1.35;text-align:center;font-size:13px;--ink:#142232;--hit:#08743d;--focus:#ffca444d}
 [data-theme=dark] .trace {--ink:white;--hit:#66ee9e;--focus:#ffc83238}
 .mx-head {display:flex;align-items:center;gap:4px}
-.mx-head button {padding:8px 10px;border-radius:10px;border:1px solid var(--edge)}
+.mx-head button {flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--edge)}
 .mx-head button[aria-pressed=true] {background:var(--brand);color:var(--surface,white)}
-.mx-head strong {flex:1;font-size:12px;overflow-wrap:anywhere;max-height:42px;overflow:auto}
 .explorer .trace select,.mx-info {width:100%;min-height:0;padding:4px;text-align:center;background:#14998214;border-radius:8px;align-content:center}
 .mx-scroll {overflow:auto;overscroll-behavior:contain}
 .trace table {width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .trace th,.trace td {padding:8px 1px;border-bottom:1px solid var(--edge);overflow-wrap:anywhere;text-align:center}
-.trace th {position:sticky;top:0;background:var(--surface,white)}
+.trace th {position:sticky;top:0;background:#cdeee9;color:#104f49;font-weight:700}
+[data-theme=dark] .trace th {background:#215354;color:#ecfffc}
+.trace thead th[aria-current] {background:#ffda79;color:#352600}
 .trace th:first-child {width:22%}
 .trace th:nth-child(2),.trace th:last-child {width:12%}
 .trace th:nth-child(5) {width:21%}
