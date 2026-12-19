@@ -549,3 +549,31 @@ test('comparison tasks remember each matrix position and discard unfinished work
   await p.getByText(/履歴 0件 ・/).waitFor()
  }finally{await p.close()}
 })
+
+test('inline observation hints track the current cell without taking matrix space',async()=>{
+ const p=await browser.newPage({viewport:{width:375,height:720},colorScheme:'dark'})
+ p.setDefaultTimeout(5000)
+ const click=name=>p.getByRole('button',{name,exact:true}).click()
+ try{
+  await p.goto(url+'#lab/search')
+  await click('ステップ観察')
+  const box=()=>p.locator('.mx-scroll').boundingBox()
+  const original=await box()
+  await p.goto(url+'#lab/tasks/1')
+  for(const name of ['予想する','条件を確認','実験を開始する'])await click(name)
+  const hint=p.locator('.task-cue')
+  await hint.waitFor()
+  assert.deepEqual(await box(),original)
+  assert.match(await hint.innerText(),/数式/)
+  await click('次へ')
+  await hint.filter({hasText:'重複'}).waitFor()
+  await click('再生')
+  await click('ガイド')
+  await p.getByRole('dialog',{name:'観察ガイド'}).getByText(/A＋A と A＋B/).waitFor()
+  await click('閉じる')
+  await p.getByRole('button',{name:'再生',exact:true}).waitFor()
+  await hint.click()
+  await p.keyboard.press('Escape')
+  assert.deepEqual(await box(),original)
+ }finally{await p.close()}
+})

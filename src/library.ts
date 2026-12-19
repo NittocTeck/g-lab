@@ -108,7 +108,7 @@ export async function copyData(d:Dataset,name:string){
 export function recordRun(d:Dataset,run:Omit<Run,'ref'|'name'|'engine'>){
   return change((s,m)=>{
     const previous=m.logs.find(h=>h.id===run.id)
-    const h={...run,name:d.name,engine:'AI-001 v0.9.1',ref:put(s,m,d),favorite:previous?.favorite}
+    const h={...run,name:d.name,engine:'AI-001 v0.9.2',ref:put(s,m,d),favorite:previous?.favorite}
     m.logs=m.logs.filter(x=>x.id!==h.id)
     m.logs.unshift(h)
     m.logs.sort((a,b)=>b.date.localeCompare(a.date))

@@ -103,7 +103,7 @@ function Task({i}:{i:number}){
       move(3)
     }catch(e){say(String(e))}finally{wait(false)}
   }
-  if(watch)return <TaskTrace name={taskName(i)} data={d} options={opts} metric={metric} simple={short}
+  if(watch)return <TaskTrace task={i} name={taskName(i)} data={d} options={opts} metric={metric} simple={short}
     finish={run} exit={msg=>{observe(false);say(msg??'');move(2)}}/>
   const condition=spec.settings.map(o=>o.depth+'回・重複'+(o.dedup?'除外':'判定なし')).join(' → ')
   return <div className="reading explorer labhome">

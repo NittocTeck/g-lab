@@ -1,3 +1,4 @@
+import {observation,ObservationHelp,type GuideState} from './Observation'
 import {ValueHelp,type Selection} from './ValueHelp'
 import {ColumnHelp} from './ColumnHelp'
 import {useLayoutEffect,useEffect,useRef,useState} from 'react'
@@ -32,7 +33,7 @@ export function Config({o,change}:{o:Options;change:(o:Options)=>void}){
     <label><input type="checkbox" checked={o.dedup} onChange={e=>change({...o,dedup:e.target.checked})}/> 重複判定</label>
   </div>
 }
-export function Diagram({frame,rows,metric,onMetric,pause,dedup=true}:{pause?:()=>void;metric:Metric;onMetric:(m:Metric)=>void;dedup?:boolean;frame:Frame;rows:Dataset['rows']}){
+export function Diagram({guide,frame,rows,metric,onMetric,pause,dedup=true}:{guide?:GuideState;pause?:()=>void;metric:Metric;onMetric:(m:Metric)=>void;dedup?:boolean;frame:Frame;rows:Dataset['rows']}){
   const [all,toggle]=useState(false)
   const [i,select]=useState(0)
   const train=rows.filter(r=>!r.test&&!r.validation),r=train[i]
@@ -67,6 +68,7 @@ export function Diagram({frame,rows,metric,onMetric,pause,dedup=true}:{pause?:()
   const available=metrics.filter(m=>m!=='mape'||train.some(t=>t.answer!==0))
   const cycle=(by:number)=>onMetric(available[(available.indexOf(metric)+available.length+by)%available.length])
   const labels=all?['数式','重複','平均値',scores[metric],metric==='mape'?'MAE':'平均誤差率','順位']:['数式','重複','計算','誤差','誤差率','順位']
+  const info=guide&&observation(guide,frame,all,r,metric,dedup,labels)
   const hints=['式を追加',!dedup?'判定オフ':frame.duplicate?math(frame.duplicate)+' と重複。計算を省略':'重複なし。計算へ',all?'予測値の平均':'AとBを代入',!frame.item?'無効な式を除外':all?names[metric]:'計算 − 正解',all?labels[4]:'誤差 ÷ 正解 の絶対値', '今のところ '+frame.rank+' 位']
   const [selection,selectValue]=useState<Selection>()
   const [help,setHelp]=useState<string>()
@@ -122,8 +124,9 @@ export function Diagram({frame,rows,metric,onMetric,pause,dedup=true}:{pause?:()
       </div>
       <span className="mx-thumb" aria-hidden="true" ref={thumb}/>
     </div>
-    <div className="mx-foot">暫定順位は{scores[metric]}{metric==='accuracy'?'が高い順':'が低い順'}{metric==='mape'?'（正解0を除外）':''}</div>
+    {guide&&info?<button className="mx-foot task-cue" onClick={()=>guide.toggle(true)} aria-haspopup="dialog">注目　{labels[phase]} ｜ {info.cue} ›</button>:<div className="mx-foot">暫定順位は{scores[metric]}{metric==='accuracy'?'が高い順':'が低い順'}{metric==='mape'?'（正解0を除外）':''}</div>}
   </div>
+  {guide?.open&&info&&<ObservationHelp guide={guide} info={info}/>}
   {selection&&<ValueHelp selection={selection} train={train} close={()=>selectValue(undefined)}/>}
   {help&&<ColumnHelp label={help} frame={frame} names={names} close={()=>setHelp(undefined)}/>}
   </>

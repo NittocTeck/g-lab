@@ -75,3 +75,7 @@ main.shell:has(.watching) {padding:0}
 .value-rows td,.value-rows th {padding:5px 1px}
 .value-rows small {font-size:11px}
 .three-results .rankrow {grid-template-columns:1.6fr repeat(3,1fr) .8fr;font-size:12px}
+.task-cue {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--brand);font-weight:700;border-radius:6px;background:#14998214}
+.guided-trace .keyword {white-space:nowrap;font-size:13px}
+.guided-trace select[aria-label="観察する条件"] {font-size:12px;padding:4px 0;min-height:36px}
+.guided-trace .trace td[aria-current] {outline:2px solid #e5a40e;outline-offset:-2px}

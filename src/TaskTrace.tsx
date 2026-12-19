@@ -5,10 +5,12 @@ import type {Frame,Metric,Options} from './search'
 import type {Summary} from './library'
 
 type Props={
-  name:string; data:Dataset; options:Options[]; metric:Metric; simple:boolean
+  task:number;name:string; data:Dataset; options:Options[]; metric:Metric; simple:boolean
   finish:(results:Summary[])=>void; exit:(message?:string)=>void
 }
-export function TaskTrace({name,data,options,metric,simple,finish,exit}:Props){
+export function TaskTrace({task,name,data,options,metric,simple,finish,exit}:Props){
+  const [open,show]=useState(false)
+  function toggle(value:boolean){play(false);show(value)}
   const worker=useRef<Worker|null>(null)
   const dialog=useRef<HTMLDialogElement>(null)
   const positions=useRef(options.map(()=>0))
@@ -51,18 +53,19 @@ export function TaskTrace({name,data,options,metric,simple,finish,exit}:Props){
     const timer=setTimeout(()=>seek(pos+1),delay)
     return ()=>clearTimeout(timer)
   },[playing,busy,complete,pos,delay,run,preview])
-  return <div className="reading explorer watching">
+  return <div className="reading explorer watching guided-trace">
     <div className="flex gap-1 items-center justify-between">
       <button className="keyword" onClick={()=>exit()}>設定へ</button>
-      {options.length===1?<h1>{name} ・ 探索</h1>:
+      {options.length===1?<h1>{name}</h1>:
         <select aria-label="観察する条件" className="min-w-0" value={run} disabled={busy}
           onChange={e=>{const n=Number(e.target.value);play(false);pick(n);seek(positions.current[n],n)}}>
           {options.map((v,k)=><option key={k} value={k}>条件{k+1}・{v.depth}回・重複{v.dedup?'除外':'あり'}</option>)}
         </select>}
+      <button className="tag" aria-haspopup="dialog" disabled={!frame} onClick={()=>toggle(true)}>ガイド</button>
       <button className="tag" onClick={()=>{play(false);dialog.current?.showModal()}}>条件</button>
     </div>
     <section className="panel">
-      {frame?<Diagram frame={frame} rows={data.rows} dedup={o.dedup} metric={preview} pause={()=>play(false)}
+      {frame?<Diagram guide={{task,run,open,toggle,complete}} frame={frame} rows={data.rows} dedup={o.dedup} metric={preview} pause={()=>play(false)}
         onMetric={m=>{if(!busy){score(m);seek(pos,run,m)}}}/>:<p>最初の数式を作っています…</p>}
     </section>
     <div className="grid grid-cols-4 gap-1">
