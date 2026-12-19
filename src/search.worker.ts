@@ -45,7 +45,7 @@ self.onmessage=({data})=>{
       const frame=r.frames[data.step]
       if(!frame){postMessage({end:true});return}
       lastStep=data.step
-      postMessage({frame:inspect(r.frames,data.step,metric,simple),step:data.step})
+      postMessage({run:data.run??0,frame:inspect(r.frames,data.step,metric,simple),step:data.step})
     }else{
       runs.forEach(r=>{if(!r.finished)r.advance(Infinity)})
       rank(data.rows?0:data.run??0)

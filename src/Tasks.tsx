@@ -1,3 +1,4 @@
+import {TaskTrace} from './TaskTrace'
 import {useEffect,useRef,useState} from 'react'
 import {Back} from './Back'
 import {Config} from './Explorer'
@@ -91,16 +92,19 @@ function Task({i}:{i:number}){
   const blocked=estimate(opts,d.rows.length).blocked||!d.rows.some(r=>!r.test&&!r.validation&&(metric!=='mape'||r.answer!==0))
   function reset(){turn(0);options(spec.settings);scoreBy(spec.metric);choose(spec.data.id);change(false);prefer(true);say('')}
   function move(n:number){go(n);window.scrollTo(0,0)}
-  async function run(){
+  const [watch,observe]=useState(false)
+  async function run(result:Summary[]){
+    observe(false)
     wait(true);say('');reply('')
     try{
-      const result=await execute(d,opts,metric,workers.current,short)
       show(result)
       if(variant)compare(await execute(spec.data,spec.settings,spec.metric,workers.current))
       try{await recordRun(d,{id:crypto.randomUUID(),date:new Date().toISOString(),settings:opts,summary:result,metric,simple:short,basis:'train',task:taskName(i),variant})}catch{say('履歴を保存できませんでした')}
       move(3)
     }catch(e){say(String(e))}finally{wait(false)}
   }
+  if(watch)return <TaskTrace name={taskName(i)} data={d} options={opts} metric={metric} simple={short}
+    finish={run} exit={msg=>{observe(false);say(msg??'');move(2)}}/>
   const condition=spec.settings.map(o=>o.depth+'回・重複'+(o.dedup?'除外':'判定なし')).join(' → ')
   return <div className="reading explorer labhome">
     <Back href="#lab/tasks">実験課題</Back>
@@ -134,6 +138,7 @@ function Task({i}:{i:number}){
           {!variant&&<p>{matches?'✓ 指定条件と一致':'標準条件と異なります。演算回数・探索順・終了条件・重複判定・評価方法を確認しよう。'}</p>}
           <button className="keyword my-2" onClick={reset}>自動設定に戻す</button></>}
         {blocked&&<p>探索上限、訓練件数、MAPEを計算できる正解があるかを確認してください。</p>}
+        <p className="muted mt-3">「次へ」で1手ずつ、「再生」で自動で進みます。途中でも「結果へ」で最後まで計算できます。</p>
       </fieldset>}
       {step===3&&<><div className="flex items-center justify-between"><h2>{variant?'アレンジ結果':'実験結果'}</h2><a className="keyword" href="#lab/history">実験履歴</a></div><p>{d.name}{prediction&&" ・ "}{prediction&&'予想　'+prediction}</p><Results summary={results} metric={metric}/>
         {variant&&<><h3>標準結果</h3><Results summary={baseline} metric={spec.metric}/></>}
@@ -146,6 +151,6 @@ function Task({i}:{i:number}){
     </section>
     {notice&&<p role="status">{notice}</p>}
     <div className="flex gap-2">{step>0&&<button className="secondary" disabled={busy} onClick={()=>move(step-1)}>戻る</button>}
-      {step<6&&<button className="primary grow" disabled={busy||step===2&&(blocked||!variant&&!matches)} onClick={()=>step===2?run():move(step+1)}>{busy?'計算中…':['予想する','条件を確認','実験を開始する','考察する','解説を見る','理解度確認へ'][step]}</button>}</div>
+      {step<6&&<button className="primary grow" disabled={busy||step===2&&(blocked||!variant&&!matches)} onClick={()=>{if(step===2){say('');observe(true);window.scrollTo(0,0)}else move(step+1)}}>{busy?'計算中…':['予想する','条件を確認','実験を開始する','考察する','解説を見る','理解度確認へ'][step]}</button>}</div>
   </div>
 }
