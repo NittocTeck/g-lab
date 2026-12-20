@@ -837,8 +837,10 @@ test('AI-003 lasso, local best records, playback details, road comparison and el
  }
  const map=p.locator('.town-map')
  const tick=async(a,b)=>{
-   const rect=await map.boundingBox()
-   return [rect.x+rect.width*(30+27*(a-1))/360,rect.y+rect.height*(330-27*(b-1))/360]
+   return map.evaluate((svg,[a,b])=>{
+     const pt=new DOMPoint(30+27*(a-1),330-27*(b-1)).matrixTransform(svg.getScreenCTM())
+     return [pt.x,pt.y]
+   },[a,b])
  }
  const tap=async(a,b)=>p.mouse.click(...await tick(a,b))
  const finish=async()=>{
@@ -860,15 +862,38 @@ test('AI-003 lasso, local best records, playback details, road comparison and el
    await p.waitForFunction(()=>!!navigator.serviceWorker.controller)
    await p.context().setOffline(true)
    await p.locator('a[href="#learn/clustering"]').click()
-   await click('進む')
-   assert.equal(await p.locator('.numbers tbody tr').count(),6)
-   await next()
+   const coreNext=()=>p.locator('.core-actions .primary').click()
+   await p.locator('.core-data').waitFor()
+   assert.equal(await p.locator('.core-data tbody tr').count(),6)
+   await p.locator('.core-reply textarea').fill('まだ分からない')
+   await coreNext();await coreNext()
    await p.mouse.move(...await tick(.45,.45))
    await p.mouse.down()
    for(const [a,b] of [[3,.45],[3,4],[.45,4],[.45,.45]])await p.mouse.move(...await tick(a,b),{steps:5})
    await p.mouse.up()
-   await p.getByText(/1グループ　残り3点/).waitFor()
-   await next()
+   await p.getByText(/1組　残り3点/).waitFor()
+   await coreNext();await click('両方');await coreNext()
+   await p.getByRole('button',{name:'クラスタリング',exact:true}).waitFor()
+   await coreNext();await coreNext();await click('7')
+   assert.doesNotMatch(await p.locator('.core-lesson').innerText(),/ユークリッド距離/)
+   await coreNext()
+   await click('ユークリッド距離')
+   await p.locator('dialog[open] h2').filter({hasText:'ユークリッド距離'}).waitFor()
+   await click('閉じる')
+   await coreNext();await p.locator('.point-plot').click();await coreNext();await coreNext()
+   await click('近い2点');await coreNext();await coreNext()
+   await coreNext();await click('変わる');await coreNext()
+   await p.getByText(/1点が別の組/).waitFor()
+   await click('判定前');await click('判定後')
+   await coreNext();await click('必ず2周');await coreNext()
+   assert.equal(await p.locator('.core-rounds>div').count(),3)
+   await coreNext()
+   for(let i=0;i<8&&!await p.locator('a[href="#learn/town"]').count();i++){
+     assert.doesNotMatch(await p.locator('.core-lesson').innerText(),/k-means/)
+     await coreNext()
+   }
+   await p.getByRole('button',{name:'k-means法',exact:true}).waitFor()
+   await coreNext();await click('進む')
    assert.ok(await p.locator('.cluster-controls .primary').isDisabled())
    await tap(2,2)
    await tap(10,10)
@@ -881,7 +906,6 @@ test('AI-003 lasso, local best records, playback details, road comparison and el
    await p.getByText(/1店　1,000万円/).waitFor()
    await routes()
    await p.reload();await click('進む')
-   await next();await next()
    await click('ベスト記録')
    await click('2店　1.17 km　2,000万円')
    await next()
@@ -931,4 +955,40 @@ test('AI-003 lasso, local best records, playback details, road comparison and el
    await p.getByRole('heading',{name:'機械学習のしくみ'}).waitFor()
    assert.deepEqual(errors,[])
  }finally{await p.close()}
+})
+
+
+test('AI-003 allows trying a different pair after the first run on a small screen',async()=>{
+  const p=await browser.newPage({viewport:{width:320,height:668},hasTouch:true,isMobile:true})
+  p.setDefaultTimeout(5000)
+  const next=async()=>{
+    const box=await p.locator('.core-actions').boundingBox()
+    assert.ok(box.y+box.height<(await p.locator('nav').boundingBox()).y)
+    assert.equal(await p.evaluate(()=>document.body.scrollWidth),320)
+    await p.locator('.core-actions .primary').tap()
+  }
+  const tap=name=>p.getByRole('button',{name,exact:true}).tap()
+  try{
+    await p.goto(url+'#learn/clustering')
+    await p.locator('.core-data').waitFor()
+    await next();await next();await next()
+    await tap('その他');await next();await next()
+    await next();await tap('分からない');await next();await next()
+    await next();await next()
+    const dots=p.locator('.point-plot [role=button]')
+    await dots.first().tap();await dots.last().tap()
+    await next();await next();await next()
+    await tap('分からない');await next()
+    await p.getByText(/今回は同じ組のまま/).waitFor()
+    await next();await tap('迷う');await next()
+    assert.equal(await p.locator('.core-rounds>div').count(),2)
+    await next();await next();await tap('1つ戻す')
+    await next();await next();await next()
+    await tap('別の2点')
+    await p.getByText('0/2 点').waitFor()
+    assert.ok(await p.locator('.core-actions .primary').isDisabled())
+    await tap('近い2点');await next()
+    await tap('選び直す')
+    assert.equal(await p.locator('.point-plot [aria-pressed=true]').count(),2)
+  }finally{await p.close()}
 })

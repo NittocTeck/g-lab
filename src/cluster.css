@@ -16,9 +16,6 @@
 .cluster-body table,.cluster-popup table {width:100%;text-align:center;font-variant-numeric:tabular-nums}
 .cluster-body td,.cluster-body th,.cluster-popup td,.cluster-popup th {border-bottom:1px solid var(--edge);padding:5px 0}
 .cluster-body thead,.cluster-popup thead{background:#1e5260;color:white}
-.cluster-body .numbers {display:grid;grid-template-rows:1fr auto;gap:14px;font-size:16px}
-.cluster-body .numbers td {padding:1px}
-.numbers textarea{width:100%;padding:8px;border-radius:10px;border:1px solid var(--edge);resize:none;font-size:16px}
 .town-map{height:100%;max-width:100%;width:auto;aspect-ratio:1;user-select:none;-webkit-user-select:none;--lane:#fff;--block:#d6e8e8;--dash:#a3b8be;--park:#c3e5cc}
 [data-theme=dark] .town-map{--lane:#385268;--block:#1b3346;--dash:#94aebb;--park:#235150}
 .town-map.interactive{touch-action:none;cursor:crosshair}
@@ -44,7 +41,7 @@
 .elbow-pick{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:10px}
 .elbow-pick button{font-weight:bold;color:var(--brand);background:#14aa9b19;border-radius:8px;min-height:40px}
 .elbow-pick [aria-pressed=true]{color:white;background:#00766b}
-@media(max-height:740px){.reading.cluster-lab{gap:4px}.cluster-body section{padding:9px}.cluster-lab .numbers{gap:6px}}
+@media(max-height:740px){.reading.cluster-lab{gap:4px}.cluster-body section{padding:9px}}
 @media(max-width:360px){.reading.cluster-lab{font-size:13px}.cluster-controls .primary{font-size:13px;padding:5px}.cluster-info b{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.town-map .streets{animation:none}}
 

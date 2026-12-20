@@ -47,8 +47,12 @@ export type Frame={
   changed:number[]
 }
 export function cluster(points:Point[],k:number,method:Method){
+  return traceFrom(points,seeds(points,k),method)
+}
+
+export function traceFrom(points:Point[],start:Point[],method:Method){
   const frames:Frame[]=[]
-  let shops=seeds(points,k)
+  let shops=start
   let groups=points.map(()=>-1)
   frames.push({round:1,phase:'start',shops,groups,changed:[]})
   for(let round=1;round<=50;round++){

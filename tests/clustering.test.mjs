@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {planFor,homes,expanded,center,distance,cluster,nearest,finalShops,measure} from '../src/clustering.ts'
+import {planFor,homes,expanded,center,distance,cluster,traceFrom,nearest,finalShops,measure} from '../src/clustering.ts'
 
 test('AI-003 uses matching distances, means and coordinate medians',()=>{
   assert.equal(distance([1,2],[5,5],'means'),5)
@@ -36,4 +36,15 @@ test('AI-003 service target uses walking distance on the same twelve homes',()=>
  assert.deepEqual(plans.map(p=>p.outside.length),[12,7,6,0,0,0])
  assert.deepEqual(plans.map(p=>p.average.toFixed(2)),['6.83','3.58','2.58','1.33','1.17','1.00'])
  assert.equal(plans[3].wcss.toFixed(2),'18.67')
+})
+
+test('AI-003 uses the chosen centers for assignments and convergence',()=>{
+  const close=traceFrom(homes,[homes[0],homes[2]],'means')
+  assert.deepEqual(close.filter(f=>f.active===5&&f.phase==='assign')[0].groups,[0,0,1,1,1,1])
+  assert.deepEqual(close.flatMap(f=>f.changed),[2])
+  assert.equal(close.at(-1).round,3)
+  const far=traceFrom(homes,[homes[0],homes[5]],'means')
+  assert.equal(far.at(-1).round,2)
+  assert.deepEqual(far.at(-1).groups,[0,0,0,1,1,1])
+  assert.deepEqual(far.at(-1).groups,close.at(-1).groups)
 })

@@ -15,10 +15,8 @@ function readBest():Best{
 const road=(shops:Point[])=>measure(homes,shops,'medians').average
 const cost=(n:number)=>(n*1000).toLocaleString('ja-JP')+'万円'
 type Inspect={kind:'house'|'shop';index:number}|{kind:'best'}
-const titles=['数字から何が見える？','いくつの集まりがある？','コンビニを出店しよう','AIの出店を観察しよう','歩くと何km？','道路に沿って再配置','同じ条件で比べよう','住宅が増えたら？','お店を増やしてみよう','何店舗がよさそう？']
+const titles=['コンビニを出店しよう','AIの出店を観察しよう','歩くと何km？','道路に沿って再配置','同じ条件で比べよう','住宅が増えたら？','お店を増やしてみよう','何店舗がよさそう？']
 const instructions=[
-  '正解の列がない6組の数字。何か気づくことはある？',
-  '仲間だと思う点を指で囲もう。別のまとまりも同じように囲めるよ。',
   '何店出す？ タップで出店・撤去、ドラッグで移動。1区画1km、1店1,000万円。',
   'k-means法の判定は直線距離。地図の線は道路沿いの経路だよ。',
   '同じ配置でも、直線距離と道路距離で平均はどう変わるかな？',
@@ -101,8 +99,6 @@ function Elbow({initial}:{initial:number}){
 }
 export function ClusterLesson(){
   const [page,show]=useState(0)
-  const [thought,write]=useState('')
-  const [circles,group]=useState<number[][]>([])
   const [mine,place]=useState<Point[]>([])
   const [best,save]=useState(readBest)
   const [warning,warn]=useState(false)
@@ -115,15 +111,15 @@ export function ClusterLesson(){
   const plan=plans[count-1]
   const [detail,open]=useState<Inspect>()
   const dialog=useRef<HTMLDialogElement>(null)
-  const points=page>=7?expanded:homes
-  const k=page===7?2:Math.max(1,mine.length)
-  const method:Method=page===5||page===4||page===8?'medians':'means'
+  const points=page>=5?expanded:homes
+  const k=page===5?2:Math.max(1,mine.length)
+  const method:Method=page===3||page===2||page===6?'medians':'means'
   const trace=useMemo(()=>cluster(points,k,method),[points,k,method])
   const f=trace[index]??trace[0]
   const end=index>=trace.length-1
-  const animation=page===3||page===5||page===7
-  const shops=page===8?plan.shops:animation?f.shops:page===4?finalShops(homes,k,'means'):page===2?mine:[]
-  const groups=page===8?plan.groups:animation?f.groups:points.map((p,i)=>page===1?circles.findIndex(c=>c.includes(i)):shops.length?nearest(p,shops,page===2?'medians':method):-1)
+  const animation=page===1||page===3||page===5
+  const shops=page===6?plan.shops:animation?f.shops:page===2?finalShops(homes,k,'means'):page===0?mine:[]
+  const groups=page===6?plan.groups:animation?f.groups:points.map(p=>shops.length?nearest(p,shops,page===0?'medians':method):-1)
   useEffect(()=>{
     if(detail)dialog.current?.showModal()
   },[detail])
@@ -157,25 +153,20 @@ export function ClusterLesson(){
     save(next)
     try{localStorage.setItem(key,JSON.stringify(next));warn(false)}catch{warn(true)}
   }
-  const prompt=page===1&&groups.every(g=>g>=0)
-    ?'何を基準に分けた？ 点どうしの近さや、まとまりの間の空白に注目してみよう。'
-    :page===2&&mine.length===homes.length?'6店舗で上限だよ。別の配置も試すなら店舗をタップして撤去しよう。'
-    :page===8?<>{plan.outside.length?'2kmを超える家があと'+plan.outside.length+'軒（オレンジの輪）':'全12軒が2km以内！'}<br/>{count}店舗　{cost(count)}　道路平均 {plan.average.toFixed(2)} km</>:instructions[page]
+  const prompt=page===0&&mine.length===homes.length?'6店舗で上限だよ。別の配置も試すなら店舗をタップして撤去しよう。'
+    :page===6?<>{plan.outside.length?'2kmを超える家があと'+plan.outside.length+'軒（オレンジの輪）':'全12軒が2km以内！'}<br/>{count}店舗　{cost(count)}　道路平均 {plan.average.toFixed(2)} km</>:instructions[page]
   const active=f.active
   const checkingMeans=animation&&method==='means'&&active!==undefined&&f.phase==='check'
-  const next=['グラフにする','街に変える','同じ店舗数でAIに任せる','距離を比べる','中央値で試す','結果を比べる','住宅を増やす','店舗数を考える','グラフで比べる']
+  const next=['同じ店舗数でAIに任せる','距離を比べる','中央値で試す','結果を比べる','住宅を増やす','店舗数を考える','グラフで比べる']
   return <div className="reading cluster-lab">
     <div className="cluster-header">
-      <Back href="#learn/2">第2章へ</Back><button className="chapter-label" onClick={()=>explain('intro')}>説明を見る　{page+1} / 10</button>
+      <Back href="#learn/2">第2章へ</Back><button className="chapter-label" onClick={()=>explain('intro')}>応用編　{page+1} / 8　説明を見る</button>
     </div>
     <h1>{titles[page]}</h1>
     <div className="cluster-question"> {checkingMeans?<><Linked>k-means法の判定に使う直線距離</Linked>（km）<br/>
       {shops.map((s,i)=>label(i)+' '+fmt(distance(points[active],s,'means'))).join('　')}</>:typeof prompt==='string'?<Linked>{prompt}</Linked>:prompt}</div>
     <div className="cluster-body">
-      {page===0?<section className="panel numbers">
-        <table><thead><tr><th>A</th><th>B</th></tr></thead><tbody>{homes.map(([a,b],i)=><tr key={i}><td>{a}</td><td>{b}</td></tr>)}</tbody></table>
-        <textarea rows={2} value={thought} onChange={e=>write(e.target.value)} aria-label="気づいたこと" placeholder="気づいたこと（任意）"/>
-      </section>:page===6?<section className="panel comparison-score">
+      {page===4?<section className="panel comparison-score">
         <h2>{k}店舗　{cost(k)}</h2>
         <table><thead><tr><th>配置</th><th>平均移動距離</th></tr></thead><tbody>
           {([['自分のベスト',best[k]],['k-means法',finalShops(homes,k,'means')],['k-medians法',finalShops(homes,k,'medians')]] as const).map(([name,s])=>
@@ -183,29 +174,22 @@ export function ClusterLesson(){
         </tbody></table>
         <p><Linked>k-means法は直線距離の二乗の合計、k-medians法は縦横の距離の合計を小さくするよ。</Linked></p>
         <p><Linked>正解の出店位置を教えず、似たものを集めるクラスタリングは教師なし学習の一例だね。</Linked></p>
-      </section>:page===9?<Elbow initial={count}/>:
+      </section>:page===7?<Elbow initial={count}/>:
       <Town points={points} shops={shops} groups={groups} speed={speed} previous={animation&&animateMove&&f.phase==='move'?trace[index-1]?.shops:undefined} paused={!play||!!detail||!!guide}
-        draw={page===1?indices=>group(old=>{
-          const added=indices.filter(i=>groups[i]<0)
-          return added.length?[...old,added]:old
-        }):undefined}
-        place={page===2?put:undefined} active={animation?f.active:undefined} checking={animation&&f.phase==='check'} changed={page===8?plan.outside:animation?f.changed:[]}
-        inspect={animation||page===4||page===8?(kind,index)=>open({kind,index}):undefined}/>}
+        place={page===0?put:undefined} active={animation?f.active:undefined} checking={animation&&f.phase==='check'} changed={page===6?plan.outside:animation?f.changed:[]}
+        inspect={animation||page===2||page===6?(kind,index)=>open({kind,index}):undefined}/>}
     </div>
     <div className="cluster-info">
-      {page===0&&<p>分からなくても大丈夫。同じ数字を図で見よう。</p>}
-      {page===1&&<><span>{circles.length}グループ　残り{groups.filter(g=>g<0).length}点</span>
-        <button className="keyword" disabled={!circles.length} onClick={()=>group(circles.slice(0,-1))}>1つ戻す</button></>}
-      {page===2&&<><span><Store size={16}/>{mine.length}店　{cost(mine.length)}<br/>道路平均 {mine.length?road(mine).toFixed(2):'—'} km</span>
+      {page===0&&<><span><Store size={16}/>{mine.length}店　{cost(mine.length)}<br/>道路平均 {mine.length?road(mine).toFixed(2):'—'} km</span>
         <button className="keyword" onClick={()=>open({kind:'best'})}>{warning?'一時記録':'ベスト記録'}</button></>}
       {animation&&<div className="trace-status"><b>{f.round}周目　<Linked>{message(f)}</Linked></b><br/>住宅や店舗をタップで内訳　・　{speed}倍速</div>}
-      {page===4&&<p>平均　<Linked>直線距離</Linked> {measure(homes,shops,'means').average.toFixed(2)} km → 道路 <b>{road(shops).toFixed(2)} km</b></p>}
-      {page===6&&<p>費用は1店舗1,000万円とした架空の例です。</p>}
-      {page===8&&<StorePicker pick={count} set={choose}/>}
-      {page===9&&<p>店舗数の目安は、予算や目標でも変わるよ。</p>}
+      {page===2&&<p>平均　<Linked>直線距離</Linked> {measure(homes,shops,'means').average.toFixed(2)} km → 道路 <b>{road(shops).toFixed(2)} km</b></p>}
+      {page===4&&<p>費用は1店舗1,000万円とした架空の例です。</p>}
+      {page===6&&<StorePicker pick={count} set={choose}/>}
+      {page===7&&<p>店舗数の目安は、予算や目標でも変わるよ。</p>}
     </div>
     <div className="cluster-controls">
-      {page>0&&<button className="secondary" aria-label="前の場面" onClick={()=>go(page-1)}><ChevronLeft size={19}/></button>}
+      {page===0?<a href="#learn/clustering" className="secondary">本編</a>:<button className="secondary" aria-label="前の場面" onClick={()=>go(page-1)}><ChevronLeft size={19}/></button>}
       {animation&&<>
         <button className="secondary" aria-label="1ステップ戻す" disabled={!index} onClick={()=>{run(false);setAnimateMove(false);seek(index-1)}}>◀︎|</button>
         <button className="secondary" aria-label={end?'最初から再生':play?'一時停止':'再生'} onClick={()=>{if(end){seek(0);explain('intro')}run(end||!play)}}>
@@ -213,8 +197,8 @@ export function ClusterLesson(){
         </button>
         {!end&&<button className="secondary" aria-label="1ステップ進む" onClick={()=>{run(false);forward();setAnimateMove(false)}}>|▶︎</button>}
       </>}
-      {page===9?<a href="#learn/2" className="primary grow">第2章の解説へ</a>:
-        (!animation||end)?<button className="primary grow" disabled={page===2&&!mine.length} onClick={()=>go(page+1)}>{next[page]}<ChevronRight size={17}/></button>:null}
+      {page===7?<a href="#learn/2" className="primary grow">第2章の解説へ</a>:
+        (!animation||end)?<button className="primary grow" disabled={page===0&&!mine.length} onClick={()=>go(page+1)}>{next[page]}<ChevronRight size={17}/></button>:null}
     </div>
     {guide&&<ClusterGuide page={page} kind={guide} speed={speed} change={change} proceed={proceed}/>}
     <dialog className="panel cluster-popup" ref={dialog} aria-label="実験の詳細" onClose={()=>open(undefined)}>

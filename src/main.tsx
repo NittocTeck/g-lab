@@ -1,3 +1,4 @@
+import {ClusterBasics} from './ClusterBasics'
 import {ClusterLesson} from './ClusterLesson'
 import {CompareLesson} from "./CompareLesson"
 import {ReflectionLesson} from "./ReflectionLesson"
@@ -60,7 +61,8 @@ function App() {
     if (!data) return <p role="status">学習記録を読み込んでいます…</p>
     switch (view) {
       case 'learn':
-        if(id==='clustering')return <ClusterLesson/>
+        if(id==='clustering')return <ClusterBasics/>
+        if(id==='town')return <ClusterLesson/>
         if(id==='compare')return <CompareLesson/>
         if(id==='reflection')return <ReflectionLesson save={saveReflection}/>
         if(id==='calculator-d')return <DiscoveryLesson/>

@@ -679,5 +679,54 @@
       "cluster",
       "ml"
     ]
+  },
+  {
+    "id": "visualization",
+    "chapter": 2,
+    "name": "データの可視化",
+    "definition": "数字や値の関係を、グラフや図で見えるようにすること。",
+    "example": "横軸にA、縦軸にBを取ると、点が集まる場所が見つけやすくなる。",
+    "topic": "",
+    "aliases": [],
+    "related": [
+      "cluster"
+    ]
+  },
+  {
+    "id": "pythagoras",
+    "chapter": 2,
+    "name": "三平方の定理",
+    "definition": "直角三角形では、直角をはさむ2辺の長さの二乗の和が、斜辺の長さの二乗に等しい。",
+    "example": "横4、縦3なら斜辺の長さは √(4²＋3²)＝5。",
+    "topic": "",
+    "aliases": [],
+    "related": [
+      "euclidean"
+    ]
+  },
+  {
+    "id": "initialValue",
+    "chapter": 2,
+    "name": "初期値",
+    "definition": "計算を始めるときに最初に与える値。",
+    "example": "2組に分けるとき、最初の中心として選んだ2点の座標。",
+    "topic": "",
+    "aliases": [],
+    "related": [
+      "means"
+    ]
+  },
+  {
+    "id": "reassign",
+    "chapter": 2,
+    "name": "再割り当て",
+    "definition": "中心を更新した後で、それぞれの点がどの組に入るか決め直すこと。",
+    "example": "緑の中心が遠くなり、青の中心の方が近くなった点は青の組に移る。",
+    "topic": "",
+    "aliases": [],
+    "related": [
+      "cluster",
+      "means"
+    ]
   }
 ]
