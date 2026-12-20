@@ -1,8 +1,8 @@
+import {initial as known,example,lookupPair} from './calculatorData'
 import {useEffect,useState} from 'react'
 import {CalculatorPad} from './Calculator'
 import {Back} from './Back'
 
-const known=[[1,1,2],[2,2,4],[3,3,6],[4,4,8],[5,5,10]]
 const prompts=[
   'まずは 3 ＋ 3 ＝ を押してみよう。',
   '今度は 3 ＋ 5 ＝ を試そう。',
@@ -25,12 +25,12 @@ export function MemoryLesson(){
     return ()=>clearTimeout(timer)
   },[step,checked])
   function lookup(a:number,b:number){
-    const match=rows.find(([x,y])=>x===a&&y===b)
+    const match=lookupPair(rows,a,b)
     if(step===0&&match)go(1)
     if(step===1&&a===3&&b===5)go(2)
     if(step===4&&a===3&&b===5&&match)go(5)
     if(step===5&&a===5&&b===3)go(6)
-    return match?.[2]
+    return match?.answer
   }
   const ready=checked===known.length
   return <div className="calc-lesson reading memory">
@@ -46,7 +46,7 @@ export function MemoryLesson(){
     {step===3&&<>
       <section className="panel p-3">
         <table><caption>入力　3 ＋ 5</caption><thead><tr><th>左</th><th>右</th><th>答え</th><th>照合</th></tr></thead>
-        <tbody>{known.map(([a,b,y],i)=><tr key={a} aria-current={checked===i?'step':undefined}><td>{a}</td><td>{b}</td><td>{y}</td><td>{i<checked?'不一致':i===checked?'確認中':'—'}</td></tr>)}</tbody></table>
+        <tbody>{known.map(({a,b,answer:y},i)=><tr key={a} aria-current={checked===i?'step':undefined}><td>{a}</td><td>{b}</td><td>{y}</td><td>{i<checked?'不一致':i===checked?'確認中':'—'}</td></tr>)}</tbody></table>
         <p role="status">{ready?'5件とも一致しなかったよ。':'上から1件ずつ調べています…'}</p>
       </section>
       <p>電卓Bは、左と右の数字が両方とも一致する行を探し、そこに書かれた答えを返すよ。</p>
@@ -54,7 +54,7 @@ export function MemoryLesson(){
         e.preventDefault()
         if(!ready)return
         if(input.trim()!=='8'){warn('もう一度、3に5を足してみよう。まだ登録していないよ。');return}
-        store([...known,[3,5,8]]);go(4);window.scrollTo(0,0)
+        store([...known,example(3,5,8)]);go(4);window.scrollTo(0,0)
       }}>
         <label className="flex items-center gap-2"><b>3 ＋ 5 ＝</b><input aria-label="登録する答え" inputMode="numeric" className="min-w-0 w-16 border rounded p-2" value={input} onChange={e=>{enter(e.target.value);warn('')}}/>
         <button className="primary grow" disabled={!ready||!input.trim()}>登録する</button></label>

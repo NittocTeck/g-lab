@@ -3,7 +3,7 @@ import {CalculatorPad} from './Calculator'
 import {Back} from './Back'
 import {Linked} from './Terms'
 
-function evaluate(a:number,b:number){
+export function evaluateRule(a:number,b:number){
   const rules=[
     {label:'どちらかが0 → もう片方を返す',match:a===0||b===0,value:a===0?b:a},
     {label:'同じ数 → 片方を2倍する',match:a===b,value:a*2},
@@ -12,8 +12,8 @@ function evaluate(a:number,b:number){
   const index=rules.findIndex(r=>r.match)
   return {a,b,rules,index,value:rules[index].value}
 }
-type Trace=ReturnType<typeof evaluate>
-function Decisions({trace}:{trace:Trace}){
+type Trace=ReturnType<typeof evaluateRule>
+export function Decisions({trace}:{trace:Trace}){
   const {a,b,rules,index,value}=trace
   const [row,set]=useState(0)
   useEffect(()=>{
@@ -38,7 +38,7 @@ export function RuleLesson(){
   const [reveal,show]=useState(false)
   function go(n:number){set(n);window.scrollTo(0,0)}
   function lookup(a:number,b:number){
-    const result=evaluate(a,b)
+    const result=evaluateRule(a,b)
     if(step===0&&a===3&&b===3)go(1)
     else if(step===1&&a===100&&b===100){save(result);go(2)}
     else if(step===4||step===6){save(result);go(step+1)}

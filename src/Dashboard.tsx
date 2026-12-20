@@ -1,3 +1,4 @@
+import {ReflectionHistory} from "./ReflectionLesson"
 import {
   ArrowRight, BookOpen, ChevronRight, CircleCheckBig, Flame, GraduationCap, Target,
 } from 'lucide-react'
@@ -76,6 +77,7 @@ export function Records({ progress }: Props) {
     <h1>学習記録</h1>
     <p className="intro">章を修了するか、問題に解答すると学習日として記録されます。累計 {progress.days.length} 日</p>
     <Metrics progress={progress} />
+    <ReflectionHistory entries={progress.reflections}/>
     <div className="section-title mt-8"><h2>章別の記録</h2></div>
     <div className="panel divide-y divide-slate-100">
       {course.map(({title}, i) => {

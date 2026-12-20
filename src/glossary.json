@@ -529,5 +529,15 @@
     "related": [
       "expert"
     ]
+  },
+  {
+    "id": "ai-effect",
+    "chapter": 1,
+    "name": "AI効果",
+    "definition": "知的に見えた処理も、仕組みが分かったり身近になったりすると、AIだと感じなくなる現象。",
+    "example": "以前は知的だと感じた自動翻訳が、日常的に使ううちに普通の機能に思えてくる。",
+    "topic": "人工知能の定義",
+    "aliases": ["AIエフェクト"],
+    "related": ["ai", "expert"]
   }
 ]

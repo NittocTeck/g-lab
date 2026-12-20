@@ -1,15 +1,12 @@
+import {example,initial,extra,pretty,substitute} from './calculatorData'
 import {useEffect,useRef,useState} from 'react'
 import {Back} from './Back'
 import {Linked} from './Terms'
 import {Search,ast,basic,evaluate,type Candidate} from './search'
 import type {Row} from './dataset'
 
-const example=(a:number,b:number,answer:number):Row=>({a,b,answer,test:false})
-const initial=[1,2,3,4,5].map(n=>example(n,n,n*2))
-const extras=[example(6,6,12),example(2,3,5),example(7,7,14)]
+const extras=[example(6,6,12),extra,example(7,7,14)]
 const query=example(3,5,8)
-const pretty=(s:string)=>s.replace('+','＋').replace('-','−').replace('*','×').replace('/','÷')
-const substitute=(s:string,r:Row)=>pretty(s).replaceAll('A',String(r.a)).replaceAll('B',String(r.b))
 const perfect=(c:Candidate)=>c.accuracy===1
 
 function Data({rows}:{rows:Row[]}){
@@ -104,7 +101,8 @@ export function DiscoveryLesson(){
       <p className="panel p-4">Cには人がルールを教えたね。Dには候補の作り方と採点方法を用意して、例に合う式を探してもらったよ。</p>
       <p><Linked>データから規則性を学ぶのが機械学習。今回のように入力と正解の組を使う方法を教師あり学習というよ。</Linked></p>
       <p><Linked>初めて見るデータにも対応できる力が汎化性能。学習で満点でも、新しい問題に正解できるとは限らないね。</Linked></p>
-      <a className="primary" href="#lab/tasks/1">実験01　法則を見つけよう</a>
+      <a className="primary" href="#learn/compare">4台の電卓を比べる</a>
+      <a className="secondary" href="#lab/tasks/1">実験01　法則を見つけよう</a>
       <a className="secondary" href="#learn/1">第1章の解説へ</a>
     </>}
   </div>

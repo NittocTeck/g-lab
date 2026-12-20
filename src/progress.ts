@@ -2,7 +2,15 @@ import { get, update } from 'idb-keyval'
 import { useEffect, useState } from 'react'
 import { course } from './course'
 
+export interface Reflection {
+  date:number
+  first:{choice:string;note:string;selected:string[];main:string}
+  votes:string[]
+  definition:string
+}
+
 export interface Progress {
+  reflections?: Reflection[]
   reviews?: Record<string, Review>
   days: string[]
   completed: number[]
@@ -86,8 +94,16 @@ export function useProgress() {
     update<Progress>(key, previous => addActivity(previous ?? empty, activity)).catch(() => setUnsaved(true))
   }
 
+  async function saveReflection(entry: Reflection) {
+    function append(previous:Progress=empty) {
+      return {...previous,reflections:[entry,...previous.reflections??[]]}
+    }
+    await update<Progress>(key,append)
+    setData(append)
+  }
+
   const next = course.findIndex((_, index) => !data?.completed.includes(index))
-  return { data, unsaved, record, next }
+  return { data, unsaved, record, next, saveReflection }
 }
 
 export interface Review {

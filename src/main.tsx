@@ -1,3 +1,5 @@
+import {CompareLesson} from "./CompareLesson"
+import {ReflectionLesson} from "./ReflectionLesson"
 import {DiscoveryLesson} from "./DiscoveryLesson"
 import {RuleLesson} from "./RuleLesson"
 import {MemoryLesson} from './MemoryLesson'
@@ -33,7 +35,7 @@ function currentRoute() {
 
 function App() {
   const [route, setRoute] = useState(currentRoute)
-  const { data, unsaved, record, next } = useProgress()
+  const { data, unsaved, record, next, saveReflection } = useProgress()
   const [view, id] = route.split('/')
   const chapter = Number(id) - 1
 
@@ -57,6 +59,8 @@ function App() {
     if (!data) return <p role="status">学習記録を読み込んでいます…</p>
     switch (view) {
       case 'learn':
+        if(id==='compare')return <CompareLesson/>
+        if(id==='reflection')return <ReflectionLesson save={saveReflection}/>
         if(id==='calculator-d')return <DiscoveryLesson/>
         if(id==='calculator-c')return <RuleLesson/>
         if(id==='calculator-b')return <MemoryLesson/>

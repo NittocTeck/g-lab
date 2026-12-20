@@ -16,7 +16,7 @@ const reasons=[
 const storage='glab-calculator-first'
 type Response={choice:string;note:string;selected:string[];main:string}
 const empty:Response={choice:'',note:'',selected:[],main:''}
-function previous():Response{
+export function previous():Response{
   try{return JSON.parse(localStorage.getItem(storage)??'null')??empty}catch{return empty}
 }
 export function CalculatorPad({onResult,lookup}:{onResult?:(s:string)=>void;lookup?:(a:number,b:number)=>number|undefined}){
