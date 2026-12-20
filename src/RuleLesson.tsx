@@ -99,7 +99,7 @@ export function RuleLesson(){
         <h2>コンピューターに規則を探してもらおう！</h2>
         <p><Linked>犬や猫の写真に正解を付けて、見分ける手がかりを学んでもらう。こうした機械学習の方法を教師あり学習というよ。</Linked></p>
         <p className="panel p-3">次の電卓Dでは、入力と正解の組から、AI-001がどんな式を見つけるか考えよう。</p>
-        <a className="primary" href="#learn/1">第1章の解説へ</a>
+        <a className="primary" href="#learn/calculator-d">電卓Dを試す</a><a className="secondary" href="#learn/1">第1章の解説へ</a>
       </>}
     </>}
   </div>
