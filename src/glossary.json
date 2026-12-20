@@ -539,5 +539,145 @@
     "topic": "人工知能の定義",
     "aliases": ["AIエフェクト"],
     "related": ["ai", "expert"]
+  },
+  {
+    "id": "unsupervised",
+    "chapter": 2,
+    "name": "教師なし学習",
+    "definition": "正解ラベルを与えずにデータの構造や特徴を探す方法。",
+    "example": "位置だけから住宅のまとまりを探す。",
+    "topic": "教師なし学習",
+    "aliases": [],
+    "related": [
+      "cluster",
+      "ml"
+    ]
+  },
+  {
+    "id": "means",
+    "chapter": 2,
+    "name": "k-means法",
+    "definition": "指定したk個の重心に近い点を集め、各組の平均で重心を更新する。クラスタ内平方和を小さくする手法。",
+    "example": "住宅を最寄りの店に割り当て、店を重心へ移す。初期配置によって結果が変わることがある。",
+    "topic": "教師なし学習",
+    "aliases": [
+      "k平均法"
+    ],
+    "related": [
+      "cluster",
+      "ml"
+    ]
+  },
+  {
+    "id": "medians",
+    "chapter": 2,
+    "name": "k-medians法",
+    "definition": "近い代表点に割り当て、各座標の中央値で代表点を更新する。マンハッタン距離の合計を小さくする。",
+    "example": "横と縦それぞれで住宅の座標の中央値を取る。",
+    "topic": "",
+    "aliases": [],
+    "related": [
+      "cluster",
+      "ml"
+    ]
+  },
+  {
+    "id": "centroid",
+    "chapter": 2,
+    "name": "重心",
+    "definition": "点の各座標の平均で決まる位置。",
+    "example": "(1,2)、(2,1)、(2,3)の重心は約(1.67,2)。",
+    "topic": "教師なし学習",
+    "aliases": [
+      "セントロイド"
+    ],
+    "related": [
+      "cluster",
+      "ml"
+    ]
+  },
+  {
+    "id": "median",
+    "chapter": 2,
+    "name": "中央値",
+    "definition": "小さい順に並べた真ん中の値。偶数個のときは中央2つの平均を使うことが多い。",
+    "example": "1、2、100の中央値は2。",
+    "topic": "",
+    "aliases": [
+      "メディアン"
+    ],
+    "related": [
+      "cluster",
+      "ml"
+    ]
+  },
+  {
+    "id": "euclidean",
+    "chapter": 2,
+    "name": "ユークリッド距離",
+    "definition": "2点を結ぶ直線の長さ。平面では横と縦の差を二乗して足し、平方根を取る。",
+    "example": "横に4km、縦に3kmなら直線で5km。",
+    "topic": "教師なし学習",
+    "aliases": [
+      "直線距離"
+    ],
+    "related": [
+      "cluster",
+      "ml"
+    ]
+  },
+  {
+    "id": "manhattan",
+    "chapter": 2,
+    "name": "マンハッタン距離",
+    "definition": "各座標の差の絶対値を足した距離。",
+    "example": "格子状の街で横に4km、縦に3kmなら7km。",
+    "topic": "教師なし学習",
+    "aliases": [],
+    "related": [
+      "cluster",
+      "ml"
+    ]
+  },
+  {
+    "id": "sse",
+    "chapter": 2,
+    "name": "クラスタ内平方和",
+    "definition": "各点から所属するクラスタの重心までのユークリッド距離を二乗して足した値。",
+    "example": "距離が1と3なら1²＋3²＝10。",
+    "topic": "教師なし学習",
+    "aliases": [
+      "WCSS"
+    ],
+    "related": [
+      "cluster",
+      "ml"
+    ]
+  },
+  {
+    "id": "elbow",
+    "chapter": 2,
+    "name": "エルボー法",
+    "definition": "クラスタ数を増やしたとき、クラスタ内平方和の減り方が緩やかになる点を探す方法。",
+    "example": "グラフが肘のように曲がる位置を目安にする。明瞭な肘がない場合もある。",
+    "topic": "教師なし学習",
+    "aliases": [],
+    "related": [
+      "cluster",
+      "ml"
+    ]
+  },
+  {
+    "id": "convergence",
+    "chapter": 2,
+    "name": "収束",
+    "definition": "繰り返し計算で結果が一定の状態に近づくこと。",
+    "example": "今回の教材では住宅の所属が前の周と同じなら終了する。",
+    "topic": "教師なし学習",
+    "aliases": [],
+    "related": [
+      "cluster",
+      "ml"
+    ]
   }
 ]

@@ -1,0 +1,32 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {homes,expanded,center,distance,cluster,nearest,finalShops,measure} from '../src/clustering.ts'
+
+test('AI-003 uses matching distances, means and coordinate medians',()=>{
+  assert.equal(distance([1,2],[5,5],'means'),5)
+  assert.equal(distance([1,2],[5,5],'medians'),7)
+  assert.deepEqual(center([[1,3],[100,2],[2,1]],'medians'),[2,2])
+  assert.deepEqual(center([[1,2],[8,12]],'medians'),[4.5,7])
+  assert.equal(nearest([1,2],[[1,1],[1,3]],'means'),0)
+  assert.deepEqual(finalShops(homes,2,'means'),[[5/3,2],[11,11]])
+  assert.deepEqual(finalShops(homes,2,'medians'),[[2,2],[11,11]])
+  assert.equal(measure(homes,[[6,6]],'medians').average,55/6)
+  assert.equal(measure(homes,[[2,2],[11,11]],'medians').average,7/6)
+})
+test('AI-003 trace retains each assignment, two later changes and stable elbow values',()=>{
+  for(const method of ['means','medians'])for(let k=1;k<=6;k++){
+    const frames=cluster(homes,k,method)
+    const last=frames.at(-1)
+    assert.equal(last.phase,'done')
+    assert.equal(new Set(last.groups).size,k)
+    assert.equal(frames.filter(f=>f.phase==='check').length,6)
+    assert.deepEqual(frames[2].groups,[0,-1,-1,-1,-1,-1])
+    assert.equal(frames[0].shops.length,k)
+    assert.ok(last.groups.every((j,i)=>j===nearest(homes[i],last.shops,method)))
+  }
+  const big=cluster(expanded,2,'means')
+  assert.deepEqual(big.flatMap(f=>f.changed),[6,7])
+  assert.equal(big.at(-1).round,4)
+  const curve=homes.map((_,i)=>measure(homes,finalShops(homes,i+1,'means'),'means').squared.toFixed(2))
+  assert.deepEqual(curve,['258.83','6.67','3.67','2.00','1.00','0.00'])
+})

@@ -30,6 +30,7 @@ export function Lesson({ index, finished, complete }: {index: number; finished: 
       <h1>{lesson.title}</h1>
       {index===0&&<a className="primary mt-3" href="#learn/calculator">体験　電卓はAIなのか？ <ArrowRight size={17}/></a>}
       {index===0&&<a className="secondary mt-3" href="#learn/compare">4台の電卓を比べる</a>}
+      {index===1&&<a className="primary mt-3" href="#learn/clustering">体験　コンビニを出店しよう <ArrowRight size={17}/></a>}
       {[0,1,6].includes(index)&&<a className="secondary mt-3" href={"#lab/tasks/"+(index===0?1:index===1?2:5)}>AI-001 で実験する</a>}
       {lesson.sections.map(([heading, text]) => <section key={heading} className="mt-7">
         <h2>{heading}</h2><p className="mt-2 leading-loose"><Linked>{text}</Linked></p>
