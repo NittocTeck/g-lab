@@ -577,3 +577,33 @@ test('inline observation hints track the current cell without taking matrix spac
   assert.deepEqual(await box(),original)
  }finally{await p.close()}
 })
+
+test('calculator opening keeps the calculation and first opinion',async()=>{
+ const p=await browser.newPage({viewport:{width:375,height:720},colorScheme:'dark'})
+ p.setDefaultTimeout(4000)
+ const click=name=>p.getByRole('button',{name,exact:true}).click()
+ try{
+  await p.goto(url+'#learn/1')
+  await p.getByText(/体験　電卓はAI/).click()
+  for(const key of ['3','÷','0','＝'])await click(key)
+  await p.getByText('0では割れません').waitFor()
+  for(const key of ['3','＋','5','＝'])await click(key)
+  assert.equal(await p.locator('output').innerText(),'8')
+  assert.ok((await p.locator('.votes').boundingBox()).y+44<(await p.locator('nav').boundingBox()).y)
+  await click('AIだと思う')
+  await p.locator('textarea').fill('計算が速い')
+  await click('次へ')
+  await p.getByLabel('人の代わりに計算する').check()
+  await p.getByLabel('答えを知っている').check()
+  await click('次へ')
+  await p.getByLabel('答えを知っている').check()
+  await click('次へ')
+  await click('電卓Aに進む')
+  assert.equal(await p.locator('output').innerText(),'8')
+  await click('自分')
+  await p.getByText(/演算記号を選んだ/).waitFor()
+  await p.reload()
+  await click('AIだと思う')
+  assert.equal(await p.locator('textarea').inputValue(),'計算が速い')
+ }finally{await p.close()}
+})

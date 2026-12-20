@@ -1,3 +1,4 @@
+import {CalculatorLesson} from './Calculator'
 import {Tasks} from './Tasks'
 import {History} from './History'
 import {Guide, LabHome} from './Guide'
@@ -53,6 +54,7 @@ function App() {
     if (!data) return <p role="status">学習記録を読み込んでいます…</p>
     switch (view) {
       case 'learn':
+        if(id==='calculator')return <CalculatorLesson/>
         return course[chapter]
           ? <Lesson index={chapter} finished={data.completed.includes(chapter)} complete={() => record({ chapter })} />
           : <CourseList progress={data} />
