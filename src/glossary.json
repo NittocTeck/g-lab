@@ -728,5 +728,20 @@
       "cluster",
       "means"
     ]
+  },
+  {
+    "id": "meanValue",
+    "chapter": 2,
+    "name": "平均値",
+    "definition": "ここでは算術平均。すべての値を足し、個数で割った値。",
+    "example": "1、2、100の平均値は103÷3で約34.33。100が大きくなると平均値は上がるが、中央値は2のまま。",
+    "topic": "",
+    "aliases": [
+      "算術平均"
+    ],
+    "related": [
+      "median",
+      "centroid"
+    ]
   }
 ]

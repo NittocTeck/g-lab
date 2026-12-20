@@ -48,3 +48,16 @@ test('AI-003 uses the chosen centers for assignments and convergence',()=>{
   assert.deepEqual(far.at(-1).groups,[0,0,0,1,1,1])
   assert.deepEqual(far.at(-1).groups,close.at(-1).groups)
 })
+
+test('AI-003 compares the same lower cluster for every ordered pair of points',()=>{
+  for(const a of homes)for(const b of homes)if(a!==b){
+    for(const method of ['means','medians']){
+      const frames=traceFrom(homes,[a,b],method)
+      const last=frames.at(-1)
+      assert.deepEqual(frames[0].shops,[a,b])
+      assert.equal(last.phase,'done')
+      assert.deepEqual(last.groups.map(g=>g===last.groups[0]),[true,true,true,false,false,false])
+      assert.deepEqual(last.shops[last.groups[0]],method==='means'?[5/3,2]:[2,2])
+    }
+  }
+})

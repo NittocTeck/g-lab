@@ -12,10 +12,11 @@ type PlotProps={
   select?:(i:number)=>void
   mark?:Point
   place?:(point:Point)=>void
-  triangle?:'line'|'hint'|'result'
+  triangle?:'line'|'hint'|'result'|'walk'|'both'
+  walking?:boolean
 }
 
-export function PointPlot({points=homes,size=12,groups=[],centers=[],previous=[],picks=[],highlight=[],select,mark,place,triangle}:PlotProps){
+export function PointPlot({points=homes,size=12,groups=[],centers=[],previous=[],picks=[],highlight=[],select,mark,place,triangle,walking=false}:PlotProps){
   // Keep the six points in the same place when switching to the lasso and town.
   const first=size===12?1:0
   const scale=size===12?27:300/size
@@ -29,6 +30,11 @@ export function PointPlot({points=homes,size=12,groups=[],centers=[],previous=[]
     place?.([snap(p.x-30),snap(330-p.y)])
   }
   const [start,finish]=points
+  const road=triangle==='walk'||triangle==='both'
+  function route(a:number,b:number,c:Point){
+    const endX=x(c[0]),endY=y(c[1])
+    return 'M'+x(a)+' '+y(b)+(walking?'H'+endX+'V'+endY:'L'+endX+' '+endY)
+  }
   return <svg viewBox="0 0 360 360" className={'point-plot'+(place?' marking':'')} aria-label="点と中心の位置" onPointerDown={place?locate:undefined}>
     {ticks.map(n=><g key={n}>
       <path d={'M'+x(n)+' 30V330M30 '+y(n)+'H330'} stroke="var(--edge)"/>
@@ -42,17 +48,21 @@ export function PointPlot({points=homes,size=12,groups=[],centers=[],previous=[]
         <path d="M266 230V216H280" fill="none" stroke="var(--brand)" strokeWidth="2"/>
         <text x="180" y="254">横 4</text><text x="305" y="160">縦 3</text>
       </g>}
-      <line x1={x(start[0])} y1={y(start[1])} x2={x(finish[0])} y2={y(finish[1])} stroke="var(--brand)" strokeWidth="4"/>
-      <text className="side" x="159" y="145">{triangle==='result'?fmt(distance(start,finish,'means')):'？'}</text>
+      {road&&<>
+        <path d="M80 230H280V80" fill="none" stroke="#de7926" strokeWidth="6" strokeLinejoin="round"/>
+        <text className="walk-label" x="180" y="295">道のり　{triangle==='both'?fmt(distance(start,finish,'medians')):'？'}</text>
+      </>}
+      <line x1={x(start[0])} y1={y(start[1])} x2={x(finish[0])} y2={y(finish[1])} stroke="var(--brand)" strokeWidth="4" strokeDasharray={road?'7 6':undefined}/>
+      <text className="side" x="159" y="145">{road||triangle==='result'?fmt(distance(start,finish,'means')):'？'}</text>
     </>}
     {points.map(([a,b],i)=>{
       const c=centers[groups[i]]
-      return c&&<line key={i} x1={x(a)} y1={y(b)} x2={x(c[0])} y2={y(c[1])} stroke={palette[groups[i]]} strokeWidth="2.6"/>
+      return c&&<path key={i} className="point-link" d={route(a,b,c)} fill="none" stroke={palette[groups[i]]} strokeWidth="2.6"/>
     })}
     {previous.map(([a,b],i)=>{
       const c=centers[i]
       return c&&<g key={i}>
-        <line x1={x(a)} y1={y(b)} x2={x(c[0])} y2={y(c[1])} stroke={palette[i]} strokeWidth="2" strokeDasharray="4 5"/>
+        <path d={route(a,b,c)} fill="none" stroke={palette[i]} strokeWidth="2" strokeDasharray="4 5"/>
         <circle cx={x(a)} cy={y(b)} r="12" stroke={palette[i]} fill="none" strokeDasharray="4 3"/>
       </g>
     })}

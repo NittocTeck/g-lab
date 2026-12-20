@@ -46,3 +46,18 @@
   .core-options,.core-actions {gap:4px}
   .core-actions .primary,.core-actions .secondary {font-size:14px;padding:8px 11px}
 }
+
+.store-example {width:100%;height:100%;max-height:360px;display:grid;grid-template-rows:auto 1fr 1fr;gap:7px;font-variant-numeric:tabular-nums}
+.store-houses,.store-houses b,.store-plan>div {display:flex;align-items:center;justify-content:space-between}
+.store-houses {justify-content:space-around}
+.store-houses b {gap:5px}
+.store-houses svg {color:var(--brand)}
+.store-plan {border-radius:14px;border:1px solid var(--edge);background:var(--surface,white);padding:6px 12px;display:grid;align-content:space-evenly}
+.store-plan strong {font-size:1.22em}
+.store-plan small {font-size:.95em;color:var(--soft)}
+.store-bar,.store-bar span {height:10px;border-radius:10px;background:var(--edge)}
+.store-bar span {background:#8294ab}
+.store-bar [data-best=true] {background:var(--brand)}
+.point-plot .walk-label {font-weight:bold;font-size:19px;fill:#ac4b02}
+[data-theme=dark] .point-plot .walk-label {fill:#ffb366}
+.core-actions button {transition:none}
