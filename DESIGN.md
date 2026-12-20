@@ -61,6 +61,8 @@ PWAの体験教材と、今後の学習用ZIPに共通する基本の流れ。�
 
 React、TypeScript、Vite、Tailwind CSS、vite-plugin-pwa、IndexedDBを使用。Node.js 22.12以降で npm ci を実行。開発は npm run dev、本番相当の確認は npm run build の後に npm run preview。オフライン確認にはHTTPSまたはlocalhostを使う。テストは npm test。Chromiumの指定方法は README.md に記載。
 
+**公開の確認**　mainへの反映で GitHub Actions の「Publish G-Lab」が起動する。公開ステップの成功後に、[本編](https://nittocteck.github.io/g-lab/#learn/clustering)をスマホ幅で開き、6組の表から[応用編](https://nittocteck.github.io/g-lab/#learn/town)の導入まで実際に進める。オフラインでは初回取得済みの教材で同じ操作を確認する。再実行時に同名の公開用ファイルが複数検出された場合は、Actionsから新しい実行を開始する。
+
 | ファイル | 実装済みの内容 |
 |---|---|
 | src/main.tsx、src/Dashboard.tsx | ハッシュによる画面切り替え、ホーム、連続学習日数、解答数、正答率、修了章数 |
