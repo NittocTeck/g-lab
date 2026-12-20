@@ -19,11 +19,12 @@ const empty:Response={choice:'',note:'',selected:[],main:''}
 function previous():Response{
   try{return JSON.parse(localStorage.getItem(storage)??'null')??empty}catch{return empty}
 }
-function CalculatorPad({onResult}:{onResult:(s:string)=>void}){
+export function CalculatorPad({onResult,lookup}:{onResult?:(s:string)=>void;lookup?:(a:number,b:number)=>number|undefined}){
   const [value,set]=useState('0'),[op,operator]=useState(''),[left,keep]=useState('')
   const [done,finish]=useState(false),[line,show]=useState('')
   function key(k:string){
     if(k==='AC'){set('0');operator('');keep('');finish(false);show('');return}
+    if(lookup&&value==='わかりません'&&!/^[0-9]$/.test(k))return
     if(value==='計算不可'&&(!/^[0-9.]$/.test(k)))return
     if(k==='⌫'){
       if(done){key('AC');return}
@@ -35,13 +36,20 @@ function CalculatorPad({onResult}:{onResult:(s:string)=>void}){
       let answer=value
       if(op&&value){
         const a=Number(left),b=Number(value)
+        if(lookup){
+          if(k!=='＝')return
+          const stored=lookup(a,b)
+          show(left+' ＋ '+value+' ＝');operator('');finish(true)
+          set(stored===undefined?'わかりません':String(stored))
+          return
+        }
         const n=op==='＋'?a+b:op==='−'?a-b:op==='×'?a*b:a/b
         const expression=left+' '+op+' '+value
         if(!Number.isFinite(n)){
           set('計算不可');show(b===0&&op==='÷'?'0では割れません':'数値が大きすぎます');operator('');finish(true);return
         }
         answer=String(Number(n.toPrecision(12)))
-        onResult(expression+' ＝ '+answer)
+        onResult?.(expression+' ＝ '+answer)
         if(k==='＝'){show(expression+' ＝');operator('');set(answer);finish(true);return}
       }
       if(k==='＝')return
@@ -56,7 +64,7 @@ function CalculatorPad({onResult}:{onResult:(s:string)=>void}){
   return <div className="pad panel">
     <div className="screen"><div>{op?left+' '+op:line}</div><output aria-label="計算結果">{value||left}</output></div>
     <div className="keys">{['AC','±','⌫','÷','7','8','9','×','4','5','6','−','1','2','3','＋','0','.','＝'].map(k=>
-      <button key={k} aria-label={k==='⌫'?'1文字消す':k} className={signs.includes(k)?'operator':k==='＝'?'equals':''} onClick={()=>key(k)}>{k}</button>)}</div>
+      <button key={k} disabled={!!lookup&&['±','−','×','÷','.'].includes(k)} aria-label={k==='⌫'?'1文字消す':k} className={signs.includes(k)?'operator':k==='＝'?'equals':''} onClick={()=>key(k)}>{k}</button>)}</div>
   </div>
 }
 export function CalculatorLesson(){
@@ -83,6 +91,7 @@ export function CalculatorLesson(){
       <div className="votes">{['自分','電卓','分からない'].map(v=><button key={v} aria-pressed={who===v} onClick={()=>answer(v)}>{v}</button>)}</div>
       {who&&<div className="panel p-3"><b>{last||'3 ＋ 5 ＝ 8'}</b><p>{who==='自分'?'そう、':''}演算記号を選んだのは使う人。電卓は指定された計算を実行したね。速く正確に計算できることだけで、知能があると言えるかな？</p></div>}
       <button className="keyword" onClick={()=>next(false)}>最初の回答を見直す</button>
+      <a className="primary" href="#learn/calculator-b">電卓Bを試す</a>
       <a className="secondary" href="#learn/1">第1章の解説へ</a></>}
     {warning&&<p role="status">{warning}</p>}
     <dialog className="panel p-4" ref={sheet} aria-label="最初の考え">
