@@ -17,7 +17,7 @@ type PlotProps={
 }
 
 export function PointPlot({points=homes,size=12,groups=[],centers=[],previous=[],picks=[],highlight=[],select,mark,place,triangle,walking=false}:PlotProps){
-  // Keep the six points in the same place when switching to the lasso and town.
+  // Keep the six points in the same place when switching to the lasso.
   const first=size===12?1:0
   const scale=size===12?27:300/size
   const ticks=Array.from({length:size+1-first},(_,i)=>i+first)

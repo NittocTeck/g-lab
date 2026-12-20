@@ -87,10 +87,11 @@ type Props={
   points:Point[];shops:Point[];groups:number[];previous?:Point[];paused?:boolean;speed?:number
   active?:number;checking?:boolean;changed?:number[]
   draw?:(members:number[])=>void
+  maxShops?:number
   place?:(shops:Point[])=>void
   inspect?:(type:'house'|'shop',index:number)=>void
 }
-export function Town({points,shops,groups,active,checking,changed=[],draw,place,inspect,previous,paused,speed=1}:Props){
+export function Town({points,shops,groups,active,checking,changed=[],draw,place,maxShops=6,inspect,previous,paused,speed=1}:Props){
   const [path,line]=useState<Point[]>([])
   const [drag,move]=useState<{id:number;point:Point;start:Point}>()
   function coord(e:PointerEvent<SVGSVGElement>):Point{
@@ -126,7 +127,7 @@ export function Town({points,shops,groups,active,checking,changed=[],draw,place,
       if(drag.id>=0&&distance(drag.start,pt,'means')<.3)place(shops.filter((_,i)=>i!==drag.id))
       else if(!shops.some(p=>distance(p,to,'means')===0)){
         if(drag.id>=0)place(shops.map((s,i)=>i===drag.id?to:s))
-        else if(shops.length<points.length)place([...shops,to])
+        else if(shops.length<maxShops)place([...shops,to])
       }
       move(undefined)
     }

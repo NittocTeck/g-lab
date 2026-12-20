@@ -66,3 +66,9 @@
   50% {transform:translate(var(--end-x),var(--start-y))}
 }
 @media(prefers-reduced-motion:reduce){.shop-relocate{animation-name:none}}
+.town-title {display:flex;align-items:center;justify-content:space-between}
+.town-title button {min-height:34px}
+.cluster-info .coverage {font-size:13px;text-align:center}
+.cluster-info .coverage[data-complete=true]{color:var(--brand)}
+.cluster-info button {flex-shrink:0}
+@media(max-width:360px){.cluster-info span {font-size:12px}.cluster-info .keyword{font-size:12px}}
