@@ -163,16 +163,19 @@ export function ClusterLesson(){
   }
   const challenge=(required?
     '住宅'+houses.length+'軒の街に'+required+'店舗を出そう。':'住宅9軒の街だよ。費用と歩く距離を考えて、1〜6店舗から自分で決めよう。')+
-    'なるべく全員が道路沿いに2km以内で行ける場所を探してね。'+
+    '全員が道沿いに2km以内で行けるかな？ お店は指を離すまで半透明だよ。'+
     (!unlocked?'2店舗を置いて2つのAIと比べると、ほかのコースも遊べるよ。':'')
   const withinReach=(stores:Point[])=>stores.length?houses.filter(p=>
     distance(p,stores[nearest(p,stores,'medians')],'medians')<=walkingLimit).length:0
   const covered=withinReach(mine)
   const prompt=page===0?(mine.length===limit?limit+'店舗を置いたよ。ドラッグで移動、タップで撤去。道路平均は短くできそう？':
-    (required?'あと'+(required-mine.length)+'店舗。':'1〜6店舗。')+'交差点をタップして出店しよう。1区画1km、1店1,000万円。')
+    <>{required?'あと'+(required-mine.length)+'店舗。':'1〜6店舗。'}交差点で指を離すと出店。<span className="block">1区画1km・1店1,000万円</span></>)
     :page===6?<>{plan.outside.length?'2kmを超える家があと'+plan.outside.length+'軒（オレンジの輪）':'全12軒が2km以内！'}<br/>{count}店舗　{cost(count)}　道路平均 {plan.average.toFixed(2)} km</>:instructions[page]
   const active=f.active
   const checkingMeans=animation&&method==='means'&&active!==undefined&&f.phase==='check'
+  // A fractional center can also obscure the tap target of a nearby house.
+  const inspected=detail?.kind==='house'?points[detail.index]:detail?.kind==='shop'?shops[detail.index]:undefined
+  const overlaps=(p:Point)=>inspected&&distance(inspected,p,'means')<.95
   const next=['同じ店舗数でAIに任せる','距離を比べる','中央値で試す','結果を比べる','12軒の街へ','店舗数を考える','グラフで比べる']
   return <div className="reading cluster-lab">
     <div className="cluster-header">
@@ -194,7 +197,7 @@ export function ClusterLesson(){
         <p><Linked>k-means法は直線距離の二乗の合計、k-medians法は縦横の距離の合計を小さくするよ。</Linked></p>
       </section>:page===7?<Elbow initial={count}/>:
       <Town points={points} shops={shops} groups={groups} speed={speed} previous={animation&&animateMove&&f.phase==='move'?trace[index-1]?.shops:undefined} paused={!play||!!detail||!!guide}
-        maxShops={limit} place={page===0?list=>setTown(placeShops(town,list)):undefined} active={animation?f.active:undefined} checking={animation&&f.phase==='check'} changed={page===6?plan.outside:animation?f.changed:[]}
+        provisional={animation&&f.phase!=='done'} maxShops={limit} place={page===0?list=>setTown(placeShops(town,list)):undefined} active={animation?f.active:undefined} checking={animation&&f.phase==='check'} changed={page===6?plan.outside:animation?f.changed:[]}
         inspect={animation||page===2||page===6?(kind,index)=>open({kind,index}):undefined}/>}
     </div>
     <div className="cluster-info">
@@ -237,7 +240,13 @@ export function ClusterLesson(){
         <p>試した中で道路の平均距離が最短の案を店舗数ごとに自動保存。行をタップすると配置を呼び出せます。</p>
         <p>1店1,000万円の想定。最大{limit}店舗。{warning?'保存できないため、この画面内だけの記録です。':''}</p>
         {Object.values(best).length?Object.values(best).map(s=><button className="secondary w-full" key={s.length} onClick={()=>{setTown({...town,mine:s});dialog.current?.close()}}>{s.length}店　{road(s).toFixed(2)} km　{cost(s.length)}</button>):<p>まだ出店していません。</p>}
-      </>:detail&&<Inspection detail={detail} points={points} shops={shops} method={method} groups={groups}/>}
+      </>:detail&&<>
+        {detail.kind==='shop'?points.map((p,i)=>overlaps(p)&&
+          <button className="secondary" key={i} onClick={()=>open({kind:'house',index:i})}>住宅{i+1}の内訳を見る</button>):
+          shops.map((p,i)=>overlaps(p)&&
+          <button className="secondary" key={i} onClick={()=>open({kind:'shop',index:i})}>店舗{label(i)}の内訳を見る</button>)}
+        <Inspection detail={detail} points={points} shops={shops} method={method} groups={groups}/>
+      </>}
     </dialog>
   </div>
 }

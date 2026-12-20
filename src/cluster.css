@@ -25,7 +25,7 @@
 .cluster-info{font-size:13px;color:var(--soft)}
 .cluster-info b,.cluster-info span{font-size:14px;color:inherit;font-weight:700}
 .cluster-info svg {display:inline;margin-right:5px}
-.cluster-info .keyword{min-height:42px}
+.cluster-info > .keyword{min-height:42px}
 .trace-status b{color:var(--brand)}
 .cluster-controls .primary,.cluster-controls .secondary{min-height:44px;padding:8px 10px;gap:4px;font-size:14px}
 .cluster-controls .secondary{min-width:44px}

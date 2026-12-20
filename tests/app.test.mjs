@@ -964,7 +964,9 @@ test('AI-003 lasso, local best records, playback details, road comparison and el
    await click('1ステップ進む')
    await routes()
    await click('再生')
-   await click('住宅1')
+   await tap(...houses[0])
+   await p.locator('.cluster-popup[open]').waitFor()
+   if(await p.getByRole('button',{name:'住宅1の内訳を見る'}).count())await click('住宅1の内訳を見る')
    await p.getByText('距離の計算式を見る').click()
    await p.waitForTimeout(1450)
    await click('閉じる')
@@ -1079,5 +1081,72 @@ test('AI-003 allows trying a different pair after the first run on a small scree
     await tap('近い2点');await next()
     await tap('選び直す')
     assert.equal(await p.locator('.point-plot [aria-pressed=true]').count(),2)
+  }finally{await p.close()}
+})
+
+
+test('town shop preview follows the real intersection until release and keeps shared houses inspectable',async()=>{
+  const p=await browser.newPage({viewport:{width:375,height:720},hasTouch:true,isMobile:true})
+  p.setDefaultTimeout(5000)
+  const map=p.locator('.town-map')
+  const first=map.locator('[data-shop="0"]')
+  const tap=name=>p.getByRole('button',{name,exact:true}).tap()
+  const saved=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),challengeKey)
+  const grid=point=>map.evaluate((svg,[a,b])=>{
+    const pos=new DOMPoint(30+27*(a-1),330-27*(b-1)).matrixTransform(svg.getScreenCTM())
+    return [pos.x,pos.y]
+  },point)
+  async function check(point,opacity){
+    await first.waitFor()
+    const info=await first.evaluate(el=>{
+      const rect=el.querySelector('circle').getBoundingClientRect()
+      return {x:rect.x+rect.width/2,y:rect.y+rect.height/2,opacity:getComputedStyle(el).opacity}
+    })
+    const [x,y]=await grid(point)
+    assert.ok(Math.abs(info.x-x)<.1&&Math.abs(info.y-y)<.1)
+    assert.equal(info.opacity,opacity)
+    assert.equal(await first.locator(':scope > path').count(),0)
+  }
+  try{
+    await p.goto(url+'#learn/town')
+    await tap('進む')
+    const {points}=await saved()
+    const [a,b]=points
+    await p.mouse.move(...await grid(a));await p.mouse.down()
+    await check(a,'0.55')
+    assert.deepEqual((await saved()).mine,[])
+    await p.mouse.up()
+    await check(a,'1')
+    assert.deepEqual((await saved()).mine,[a])
+    await p.mouse.down()
+    await p.mouse.move(...await grid(b),{steps:5})
+    await check(b,'0.55')
+    assert.deepEqual((await saved()).mine,[a])
+    await p.mouse.up()
+    await check(b,'1')
+    assert.deepEqual((await saved()).mine,[b])
+    await p.mouse.down()
+    await p.mouse.move(...await grid(a),{steps:4})
+    await map.dispatchEvent('pointercancel')
+    await p.mouse.up()
+    await check(b,'1')
+    await p.touchscreen.tap(...await grid(points[3]))
+    await p.mouse.move(...await grid(b));await p.mouse.down()
+    await p.mouse.move(...await grid(points[3]),{steps:5});await p.mouse.up()
+    assert.deepEqual((await saved()).mine,[b,points[3]])
+    await tap('同じ店舗数でAIに任せる');await tap('進む')
+    assert.equal(await first.evaluate(el=>getComputedStyle(el).opacity),'0.55')
+    await tap('店舗A')
+    await p.getByRole('button',{name:/住宅[0-9]+の内訳を見る/}).tap()
+    await p.getByText('距離の計算式を見る').waitFor()
+    await tap('店舗Aの内訳を見る')
+    await p.locator('dialog[open] h2').filter({hasText:/店舗A/}).waitFor()
+    await tap('閉じる')
+    for(let i=0;i<40&&await p.locator('[aria-label="1ステップ進む"]').count();i++){
+      await tap('1ステップ進む')
+      if(await p.locator('.lesson-guide').count())await tap('進む')
+    }
+    await p.getByText('収束',{exact:true}).waitFor()
+    assert.equal(await first.evaluate(el=>getComputedStyle(el).opacity),'1')
   }finally{await p.close()}
 })
