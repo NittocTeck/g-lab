@@ -1,3 +1,4 @@
+import {RuleLesson} from "./RuleLesson"
 import {MemoryLesson} from './MemoryLesson'
 import {CalculatorLesson} from './Calculator'
 import {Tasks} from './Tasks'
@@ -55,6 +56,7 @@ function App() {
     if (!data) return <p role="status">学習記録を読み込んでいます…</p>
     switch (view) {
       case 'learn':
+        if(id==='calculator-c')return <RuleLesson/>
         if(id==='calculator-b')return <MemoryLesson/>
         if(id==='calculator')return <CalculatorLesson/>
         return course[chapter]

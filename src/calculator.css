@@ -25,3 +25,6 @@
 .memory [role=status],.memory [role=alert] {font-size:14px;margin-top:8px}
 .memory [role=alert] {color:var(--brand)}
 .memory .keys button:disabled {opacity:.24}
+.rule-line {display:flex;justify-content:space-between;align-items:center;min-height:56px;border-bottom:1px solid var(--edge);font-size:14px}
+.rule-line[aria-current] {background:#14998230;color:var(--brand)}
+.rule-line b {color:var(--brand)}

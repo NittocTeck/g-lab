@@ -648,3 +648,30 @@ test('calculator B looks up ordered pairs and accepts only the correct answer',a
   assert.equal(await output.innerText(),'わかりません')
  }finally{await p.close()}
 })
+
+test('calculator C applies ordered rules and leads to supervised learning offline',async()=>{
+ const p=await browser.newPage({viewport:{width:375,height:720},colorScheme:'dark'})
+ p.setDefaultTimeout(5000)
+ const click=name=>p.getByRole('button',{name,exact:true}).click()
+ const add=async s=>{for(const k of s+'＝')await click(k)}
+ try{
+  await p.goto(url+'#learn/calculator-c')
+  await p.waitForFunction(()=>!!navigator.serviceWorker.controller)
+  await p.context().setOffline(true)
+  await add('3＋3')
+  assert.equal(await p.locator('output').innerText(),'6')
+  await add('100＋100')
+  assert.equal(await p.locator('output').innerText(),'200')
+  await click('電卓の中を見る')
+  await p.getByText('100 × 2 ＝ 200').waitFor()
+  assert.deepEqual(await p.locator('.rule-line b').allTextContents(),['×','適用','—'])
+  await click('違う数字で試す')
+  await add('3＋5')
+  await p.getByText(/使えるルールがない/).waitFor()
+  await click('別の数字で試す')
+  await add('0＋7')
+  await p.getByText('もう片方の数字は 7').waitFor()
+  for(const name of ['電卓Bと比べる','C　2つのルールを使う','知識の使い方を見る','犬と猫を見分けてみよう','柴犬にも当てはめる','人がルールを書く難しさ','別の方法を考える','ひとつの方法を見る'])await click(name)
+  await p.getByText('教師あり学習',{exact:true}).first().waitFor()
+ }finally{await p.close()}
+})

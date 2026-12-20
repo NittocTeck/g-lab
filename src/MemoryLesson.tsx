@@ -66,7 +66,7 @@ export function MemoryLesson(){
       <h2>電卓Bは足し算の方法を覚えたのかな？</h2>
       {['足し算の方法を覚えた','入力と答えの組を覚えた','まだ分からない'].map(v=><button key={v} className="secondary" aria-pressed={choice===v} onClick={()=>choose(v)}>{v}</button>)}
       {choice&&<><p className="panel p-3">{choice==='入力と答えの組を覚えた'?'その通り！ ':''}電卓Aは足し算を実行するから、順番を変えても8になる。電卓Bが覚えたのは「左が3、右が5なら8」という1件だけ。左が5、右が3の答えは登録されていなかったね。</p>
-      <a className="primary" href="#learn/1">第1章の解説へ</a></>}
+      <a className="primary" href="#learn/calculator-c">電卓Cを試す</a><a className="secondary" href="#learn/1">第1章の解説へ</a></>}
     </>}
   </div>
 }

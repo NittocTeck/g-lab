@@ -493,5 +493,41 @@
       "precision",
       "recall"
     ]
+  },
+  {
+    "id": "inference",
+    "chapter": 1,
+    "name": "推論",
+    "definition": "事実や知識から結論を導くこと。",
+    "example": "左右が100で等しいので、同じ数なら2倍というルールから200を導く。",
+    "topic": "知識表現とエキスパートシステム",
+    "aliases": [],
+    "related": [
+      "expert"
+    ]
+  },
+  {
+    "id": "bottleneck-knowledge",
+    "chapter": 1,
+    "name": "知識獲得のボトルネック",
+    "definition": "専門家の知識を聞き出し、コンピューターで扱える形に整理する作業が開発の妨げになること。",
+    "example": "ベテランが動物を見分ける手がかりをすべて言葉にするのは難しい。",
+    "topic": "知識表現とエキスパートシステム",
+    "aliases": [],
+    "related": [
+      "expert"
+    ]
+  },
+  {
+    "id": "rule-based",
+    "chapter": 1,
+    "name": "ルールベース",
+    "definition": "人が用意した条件と処理の組を使って判断する方式。",
+    "example": "左右の数字が等しければ片方を2倍する。",
+    "topic": "知識表現とエキスパートシステム",
+    "aliases": [],
+    "related": [
+      "expert"
+    ]
   }
 ]
