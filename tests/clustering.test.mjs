@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {homes,expanded,center,distance,cluster,nearest,finalShops,measure} from '../src/clustering.ts'
+import {planFor,homes,expanded,center,distance,cluster,nearest,finalShops,measure} from '../src/clustering.ts'
 
 test('AI-003 uses matching distances, means and coordinate medians',()=>{
   assert.equal(distance([1,2],[5,5],'means'),5)
@@ -29,4 +29,11 @@ test('AI-003 trace retains each assignment, two later changes and stable elbow v
   assert.equal(big.at(-1).round,4)
   const curve=homes.map((_,i)=>measure(homes,finalShops(homes,i+1,'means'),'means').squared.toFixed(2))
   assert.deepEqual(curve,['258.83','6.67','3.67','2.00','1.00','0.00'])
+})
+
+test('AI-003 service target uses walking distance on the same twelve homes',()=>{
+ const plans=[1,2,3,4,5,6].map(planFor)
+ assert.deepEqual(plans.map(p=>p.outside.length),[12,7,6,0,0,0])
+ assert.deepEqual(plans.map(p=>p.average.toFixed(2)),['6.83','3.58','2.58','1.33','1.17','1.00'])
+ assert.equal(plans[3].wcss.toFixed(2),'18.67')
 })

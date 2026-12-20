@@ -828,7 +828,13 @@ test('AI-003 lasso, local best records, playback details, road comparison and el
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  const click=name=>p.getByRole('button',{name,exact:true}).click()
- const next=()=>p.locator('.cluster-controls .primary').click()
+ const proceed=async()=>{if(await p.locator('.lesson-guide').count())await click('進む')}
+ const next=async()=>{await p.locator('.cluster-controls .primary').click();await proceed()}
+ async function routes(){
+   const paths=await p.locator('.walking-path').evaluateAll(paths=>paths.map(path=>path.getAttribute('d')))
+   assert.ok(paths.length>0)
+   for(const d of paths)assert.match(d,/^M[\d.]+ [\d.]+[HV\d.]+$/)
+ }
  const map=p.locator('.town-map')
  const tick=async(a,b)=>{
    const rect=await map.boundingBox()
@@ -837,7 +843,16 @@ test('AI-003 lasso, local best records, playback details, road comparison and el
  const tap=async(a,b)=>p.mouse.click(...await tick(a,b))
  const finish=async()=>{
    const advance=p.locator('[aria-label="1ステップ進む"]')
-   for(let i=0;i<50&&await advance.count();i++)await advance.click()
+   let guides=0
+   for(let i=0;i<50&&await advance.count();i++){
+     await advance.click()
+     if(await p.locator('.lesson-guide').count()){
+       guides++
+       await proceed()
+     }
+   }
+   assert.equal(guides,2)
+   await routes()
    await p.getByText('収束',{exact:true}).waitFor()
  }
  try{
@@ -845,6 +860,7 @@ test('AI-003 lasso, local best records, playback details, road comparison and el
    await p.waitForFunction(()=>!!navigator.serviceWorker.controller)
    await p.context().setOffline(true)
    await p.locator('a[href="#learn/clustering"]').click()
+   await click('進む')
    assert.equal(await p.locator('.numbers tbody tr').count(),6)
    await next()
    await p.mouse.move(...await tick(.45,.45))
@@ -863,12 +879,18 @@ test('AI-003 lasso, local best records, playback details, road comparison and el
    await p.getByText(/道路平均 1.17/).waitFor()
    await tap(11,11)
    await p.getByText(/1店　1,000万円/).waitFor()
-   await p.reload()
+   await routes()
+   await p.reload();await click('進む')
    await next();await next()
    await click('ベスト記録')
    await click('2店　1.17 km　2,000万円')
    await next()
+   await p.locator('.cluster-header button').click()
+   await click('ゆっくり')
+   await click('進む')
+   await p.getByText(/0.5倍速/).waitFor()
    await click('1ステップ進む')
+   await routes()
    await click('再生')
    await click('住宅1')
    await p.getByText('距離の計算式を見る').click()
@@ -881,13 +903,22 @@ test('AI-003 lasso, local best records, playback details, road comparison and el
    await click('店舗A')
    await p.getByText(/1.67, 2/).first().waitFor()
    await click('閉じる')
-   await next();await next()
+   await next();await routes()
    await p.getByText('1.22 km',{exact:true}).waitFor()
    await next();await finish();await next()
    assert.deepEqual(await p.locator('.comparison-score tbody td').allTextContents(),['1.17 km','1.22 km','1.17 km'])
    await next();await finish()
    await p.getByText(/4周目/).waitFor()
    await next()
+   await p.getByText(/あと7軒/).waitFor()
+   await routes()
+   await click('3店')
+   await p.getByText(/あと6軒/).waitFor()
+   await click('4店')
+   await p.getByText(/全12軒が2km以内/).waitFor()
+   await routes()
+   await next()
+   await p.getByText(/1.33 km/).waitFor()
    await click('2店')
    await p.getByText('エルボー法',{exact:true}).waitFor()
    for(const width of [320,375,390]){

@@ -1,5 +1,5 @@
-import {useState,type PointerEvent} from 'react'
-import {distance,fmt,label,palette,type Method,type Point} from './clustering'
+import {useState,type PointerEvent,type CSSProperties} from 'react'
+import {distance,fmt,label,palette,type Point} from './clustering'
 
 const ticks=Array.from({length:12},(_,i)=>i+1)
 const x=(a:number)=>30+27*(a-1)
@@ -73,14 +73,24 @@ function badges(points:Point[],shops:Point[]){
   })
 }
 
+// Use the grid all the way to the shop, with a short access lane for a center
+// lying inside a block. Never change the model's learned coordinates.
+function streetPath(a:number,b:number,u:number,v:number){
+  const start='M'+x(a)+' '+y(b)
+  if(Number.isInteger(v))return start+'V'+y(v)+'H'+x(u)
+  if(Number.isInteger(u))return start+'H'+x(u)+'V'+y(v)
+  const approach=b<v?Math.floor(v):Math.ceil(v)
+  return start+'V'+y(approach)+'H'+x(u)+'V'+y(v)
+}
+
 type Props={
-  points:Point[];shops:Point[];groups:number[];method:Method
+  points:Point[];shops:Point[];groups:number[];previous?:Point[];paused?:boolean;speed?:number
   active?:number;checking?:boolean;changed?:number[]
   draw?:(members:number[])=>void
   place?:(shops:Point[])=>void
   inspect?:(type:'house'|'shop',index:number)=>void
 }
-export function Town({points,shops,groups,method,active,checking,changed=[],draw,place,inspect}:Props){
+export function Town({points,shops,groups,active,checking,changed=[],draw,place,inspect,previous,paused,speed=1}:Props){
   const [path,line]=useState<Point[]>([])
   const [drag,move]=useState<{id:number;point:Point;start:Point}>()
   function coord(e:PointerEvent<SVGSVGElement>):Point{
@@ -138,10 +148,18 @@ export function Town({points,shops,groups,method,active,checking,changed=[],draw
     </g>)}
     {draw&&<><text x="18" y="17" fill="currentColor" fontSize="12">B</text><text x="346" y="335" fill="currentColor" fontSize="12">A</text>
       <polygon points={path.map(([a,b])=>x(a)+','+y(b)).join(' ')} fill="#1dbca332" stroke="var(--brand)" strokeWidth="2"/></>}
+    {!draw&&locations.map(([u,v],j)=>!Number.isInteger(u)&&!Number.isInteger(v)&&
+      <path key={j} d={'M'+x(u)+' '+y(Math.floor(v))+'V'+y(Math.ceil(v))} stroke="var(--lane)" strokeWidth="7"/>)}
     {!draw&&points.map(([a,b],i)=>locations.map(([u,v],j)=>{
       if(!(checking&&i===active)&&groups[i]!==j)return null
-      return <path key={j} className={checking&&i===active?'measure-line':''} d={'M'+x(a)+' '+y(b)+(method==='means'?'L'+x(u)+' '+y(v):Number.isInteger(v)?'V'+y(v)+'H'+x(u):'H'+x(u)+'V'+y(v))}
-        strokeWidth={i===active?3:2.6} stroke={palette[j]} opacity={i===active?1:.78} fill="none" strokeDasharray={i===active&&checking?'6 3':undefined}/>
+      const d=streetPath(a,b,u,v)
+      const moving=i===active&&checking
+      return <g key={i+'-'+j} pointerEvents="none">
+        <path className="walking-path" d={d} strokeWidth={i===active?3.6:2.6} stroke={palette[j]}
+          opacity={active===undefined||i===active ? .95 : .35} fill="none"/>
+        {moving&&<circle r="4" stroke="white" strokeWidth="1.5" fill={palette[j]} className="walker"
+          style={{offsetPath:'path("'+d+'")',animationDuration:1.65/speed+'s',animationPlayState:paused?'paused':'running'}}/>}
+      </g>
     }))}
     {points.map(([a,b],i)=>{
       const color=palette[groups[i]]??'#8095ac'
@@ -155,7 +173,13 @@ export function Town({points,shops,groups,method,active,checking,changed=[],draw
     })}
     {locations.map(([a,b],i)=>{
       const [dx,dy]=shifts[i]
-      return <g key={i} data-shop={i} {...target('shop',i)} className={place?'':'moving-shop'} style={{transform:'translate('+x(a)+'px,'+y(b)+'px)'}}>
+      const from=previous?.[i]
+      const style={
+        transform:'translate('+x(a)+'px,'+y(b)+'px)',
+        '--start-x':x(from?.[0]??a)+'px','--start-y':y(from?.[1]??b)+'px','--end-x':x(a)+'px',
+        animationDuration:1.6/speed+'s',animationPlayState:paused?'paused':'running'
+      } as CSSProperties
+      return <g key={i} data-shop={i} {...target('shop',i)} className={from?'shop-relocate':'shop-pin'} style={style}>
         {(dx!==0||dy!==0)&&<g pointerEvents="none">
           <path d={'M0 0l'+dx+' '+dy} stroke="white" strokeWidth="4"/>
           <path d={'M0 0l'+dx+' '+dy} stroke={palette[i]} strokeWidth="2"/>
@@ -165,9 +189,10 @@ export function Town({points,shops,groups,method,active,checking,changed=[],draw
       </g>
     })}
     {checking&&active!==undefined&&<g pointerEvents="none">
+      <text x="180" y={points[active][1]>6?275:38} textAnchor="middle" fontWeight="bold" fontSize="12" fill="currentColor" stroke="var(--surface,white)" strokeWidth="4" paintOrder="stroke">道路距離（km）</text>
       {shops.map((s,i)=><g key={i} transform={'translate('+(180+(i-(shops.length-1)/2)*53)+' '+(points[active][1]>6?298:59)+')'}>
         <rect x="-26" y="-11" width="52" height="22" rx="6" fill={palette[i]}/>
-        <text textAnchor="middle" y="4" fill="white" fontSize="11" fontWeight="bold">{label(i)} {fmt(distance(points[active],s,method))}</text>
+        <text textAnchor="middle" y="4" fill="white" fontSize="11" fontWeight="bold">{label(i)} {fmt(distance(points[active],s,'medians'))}</text>
       </g>)}
     </g>}
   </svg>

@@ -84,3 +84,15 @@ export const fmt=(v:number)=>String(Number(v.toFixed(2)))
 export const xy=(p:Point)=>'('+p.map(fmt).join(', ')+')'
 export const palette=['#008571','#3265cd','#c75120','#8052c7','#b02c65','#846412']
 export const label=(n:number)=>'ABCDEF'[n]
+
+// Evaluate each proposed layout against the same walking-distance target.
+export const walkingLimit=2
+export function planFor(k:number){
+  const shops=finalShops(expanded,k,'medians')
+  const groups=expanded.map(h=>nearest(h,shops,'medians'))
+  const lengths=expanded.map((h,i)=>distance(h,shops[groups[i]],'medians'))
+  const outside=lengths.flatMap((d,i)=>d>walkingLimit?[i]:[])
+  const average=measure(expanded,shops,'medians').average
+  const wcss=measure(expanded,finalShops(expanded,k,'means'),'means').squared
+  return {shops,groups,outside,average,wcss}
+}
