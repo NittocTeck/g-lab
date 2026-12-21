@@ -116,7 +116,7 @@
     "id": "rate",
     "chapter": 4,
     "name": "学習率",
-    "definition": "勾配を使ってパラメータを更新する際の歩幅を調整する値。",
+    "definition": "新しい情報をどの程度反映するかを調整する値。Q学習では目標との差に学習率を掛けてQ値に加える。勾配を使う学習では更新の歩幅を調整する。",
     "example": "更新が大きすぎて損失が発散したので歩幅を小さくする",
     "topic": "最適化手法",
     "aliases": [],
@@ -742,6 +742,161 @@
     "related": [
       "median",
       "centroid"
+    ]
+  },
+  {
+    "id": "qValue",
+    "chapter": 2,
+    "name": "Q値",
+    "definition": "ある状態で特定の行動を選んだときに、先々まで含めて得られる割引累積報酬の期待値。行動価値とも呼ぶ。",
+    "example": "交差点で右に進む価値と、左に進む価値を別々に見積もる。",
+    "topic": "強化学習",
+    "aliases": [
+      "行動価値"
+    ],
+    "related": [
+      "rl",
+      "qTable"
+    ]
+  },
+  {
+    "id": "qTable",
+    "chapter": 2,
+    "name": "Qテーブル",
+    "definition": "状態ごとに、選べる行動のQ値を並べた表。",
+    "example": "配達ロボットは座標を行、上下左右を列にして点数を覚える。",
+    "topic": "強化学習",
+    "aliases": [],
+    "related": [
+      "qValue",
+      "rl"
+    ]
+  },
+  {
+    "id": "qLearning",
+    "chapter": 2,
+    "name": "Q学習",
+    "definition": "次の状態で選べる最大のQ値を使って、現在の行動のQ値を更新する方策オフ型の手法。",
+    "example": "次に探索で下を選んでも、最大のQ値が右の99なら99を使う。",
+    "topic": "強化学習",
+    "aliases": [
+      "Q-learning"
+    ],
+    "related": [
+      "sarsa",
+      "qValue",
+      "rl"
+    ]
+  },
+  {
+    "id": "sarsa",
+    "chapter": 2,
+    "name": "SARSA",
+    "definition": "次に実際に選んだ行動のQ値を使って更新する方策オン型の手法。",
+    "example": "崖の横で探索して落ちる可能性があると、安全な道の評価が高くなることがある。",
+    "topic": "強化学習",
+    "aliases": [
+      "サルサ"
+    ],
+    "related": [
+      "qLearning",
+      "qValue",
+      "rl"
+    ]
+  },
+  {
+    "id": "exploration",
+    "chapter": 2,
+    "name": "探索率",
+    "definition": "新しい行動を試すため、ランダムに行動を選ぶ確率。記号はε。",
+    "example": "探索率10%では10%の確率で探索する。探索でも最大のQ値の方向が選ばれることはある。",
+    "topic": "強化学習",
+    "aliases": [],
+    "related": [
+      "epsilonGreedy",
+      "rl"
+    ]
+  },
+  {
+    "id": "epsilonGreedy",
+    "chapter": 2,
+    "name": "ε-greedy法",
+    "definition": "確率εで行動をランダムに選び、残りの確率で価値が最大の行動を選ぶ方法。",
+    "example": "最初は探索を多くし、経験を積むにつれて学んだ判断を活用する。",
+    "topic": "強化学習",
+    "aliases": [
+      "イプシロングリーディ法"
+    ],
+    "related": [
+      "exploration",
+      "qValue"
+    ]
+  },
+  {
+    "id": "discount",
+    "chapter": 2,
+    "name": "割引率",
+    "definition": "先の報酬を今の価値に換算するときに掛ける係数。記号はγ。",
+    "example": "γが0.9なら、1ステップ先の99点は今の89.1点に相当する。",
+    "topic": "強化学習",
+    "aliases": [],
+    "related": [
+      "rl",
+      "qValue"
+    ]
+  },
+  {
+    "id": "reward",
+    "chapter": 2,
+    "name": "報酬",
+    "definition": "行動の結果として環境から受け取る数値。強化学習では長い目で見た報酬を大きくするように学ぶ。",
+    "example": "配達に成功した一歩では、移動で−1点、到着で＋100点、合わせて99点を受け取る。",
+    "topic": "強化学習",
+    "aliases": [],
+    "related": [
+      "rl",
+      "discount"
+    ]
+  },
+  {
+    "id": "policyRL",
+    "chapter": 2,
+    "name": "方策",
+    "definition": "状態に応じて、どの行動をどの確率で選ぶかを決める規則。",
+    "example": "最大のQ値をもつ方向を選び、同点なら抽選する。",
+    "topic": "強化学習",
+    "aliases": [],
+    "related": [
+      "epsilonGreedy",
+      "rl"
+    ]
+  },
+  {
+    "id": "onPolicy",
+    "chapter": 2,
+    "name": "方策オン型",
+    "definition": "実際に行動を選ぶ方策の価値を学ぶ。",
+    "example": "SARSAは探索を含め、次に選んだ行動を使う。",
+    "topic": "強化学習",
+    "aliases": [],
+    "related": [
+      "policyRL",
+      "sarsa",
+      "offPolicy"
+    ]
+  },
+  {
+    "id": "offPolicy",
+    "chapter": 2,
+    "name": "方策オフ型",
+    "definition": "行動を選ぶ方策とは異なる方策の価値も学べる。",
+    "example": "Q学習は探索をしながら、次に最大のQ値を選ぶとしたらどうなるかを学ぶ。",
+    "topic": "強化学習",
+    "aliases": [],
+    "related": [
+      "policyRL",
+      "qLearning",
+      "onPolicy"
     ]
   }
 ]

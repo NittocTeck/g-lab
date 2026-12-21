@@ -1,4 +1,4 @@
-function Robot() {
+export function Robot() {
   return <g stroke="#1b394e" strokeWidth="4.2" strokeLinejoin="round" strokeLinecap="round">
     <path d="M-4-53v-21" />
     <circle cx="-4" cy="-82" r="10.5" fill="#ffb43d" />

@@ -18,7 +18,7 @@ export function Linked({children}:{children:string}) {
   const context=useContext(Context)
   if (!context) return children
   return children.split(match).map((part,i)=> i%2 ?
-    <button key={i} className="keyword" onClick={()=>context.open(names.get(part)!)}>{part}</button> : part)
+    <button type="button" key={i} className="keyword" onClick={()=>context.open(names.get(part)!)}>{part}</button> : part)
 }
 
 export function TermProvider({data,record,children}:Props & {children:ReactNode}) {

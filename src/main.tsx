@@ -12,7 +12,7 @@ import {Guide, LabHome} from './Guide'
 import {Explorer} from './Explorer'
 import {Datasets} from './Datasets'
 import { Glossary, TermProvider } from './Terms'
-import { StrictMode, useEffect, useState } from 'react'
+import { lazy, StrictMode, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BookOpen, ClipboardCheck, FlaskConical, House, NotebookText, Settings } from 'lucide-react'
 import { Avatar } from './Mascot'
@@ -22,6 +22,8 @@ import { Preferences } from './Preferences'
 import { course } from './course'
 import { useProgress } from './progress'
 import './style.css'
+
+const Delivery = lazy(() => import('./Delivery'))
 
 const navigation = [
   ['home', 'ホーム', House],
@@ -77,7 +79,9 @@ function App() {
           ? <Quiz key={route} chapter={id === 'all' ? undefined : chapter}
               answer={(index, correct, question) => record({ chapter: index, correct, question })} />
           : <Practice />
-      case 'lab': return id === 'tasks' ? <Tasks id={route.split('/')[2]} /> : id === 'history' ? <History /> : id === 'search' ? <Explorer /> : id === 'data' ? <Datasets /> : id === 'guide' ? <Guide /> : id === 'neuron' ? <Lab /> : <LabHome />
+      case 'lab':
+        if(id==='ai-004')return <Suspense fallback={<p role="status">配達の街を読み込んでいます…</p>}><Delivery/></Suspense>
+        return id === 'tasks' ? <Tasks id={route.split('/')[2]} /> : id === 'history' ? <History /> : id === 'search' ? <Explorer /> : id === 'data' ? <Datasets /> : id === 'guide' ? <Guide /> : id === 'neuron' ? <Lab /> : <LabHome />
       case 'terms': return <Glossary />
       case 'records': return <Records progress={data} />
       case 'settings': return <Preferences unsaved={unsaved} />
